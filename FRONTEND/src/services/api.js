@@ -21,4 +21,24 @@ const csrfClient = axios.create({
 
 export const getCsrfCookie = () => csrfClient.get('/sanctum/csrf-cookie')
 
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config
+
+    if (error.response?.status === 419 && originalRequest && !originalRequest._retry) {
+      originalRequest._retry = true
+
+      try {
+        await getCsrfCookie()
+        return await api(originalRequest)
+      } catch {
+        // Keep the original 419 response below when refreshing CSRF fails.
+      }
+    }
+
+    return Promise.reject(error)
+  },
+)
+
 export default api

@@ -523,7 +523,7 @@ function AuthPage({ mode, onSignedIn }) {
       onSignedIn(data.user)
       navigate(location.state?.from || (data.user.role === 'admin' ? '/admin' : '/account'))
     } catch (err) {
-      setError(err.response?.data?.error || 'Could not connect. Check that the API and database are running.')
+      setError(err.response?.data?.error || err.response?.data?.message || 'Could not connect. Check that the API and database are running.')
       setNeedsVerification(Boolean(err.response?.data?.verification_required))
     } finally { setBusy(false) }
   }
