@@ -503,19 +503,28 @@ function AuthPage({ mode, onSignedIn }) {
   const [error, setError] = useState('')
   const [busy, setBusy]   = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [needsVerification, setNeedsVerification] = useState(false)
+  const [emailHint, setEmailHint] = useState('')
 
   async function submit(e) {
-    e.preventDefault(); setError(''); setBusy(true)
+    e.preventDefault(); setError(''); setBusy(true); setNeedsVerification(false)
     const f = new FormData(e.currentTarget)
+    const email = String(f.get('email') || '')
+    setEmailHint(email)
     try {
-      if (isReg) await api.post('/auth/register', {
-        fullName: f.get('fullName'), email: f.get('email'), password: f.get('password'),
-      })
-      const { data } = await api.post('/auth/login', { email: f.get('email'), password: f.get('password') })
+      if (isReg) {
+        await api.post('/auth/register', {
+          fullName: f.get('fullName'), email, password: f.get('password'),
+        })
+        navigate('/verify-email', { replace: true, state: { email } })
+        return
+      }
+      const { data } = await api.post('/auth/login', { email, password: f.get('password') })
       onSignedIn(data.user)
       navigate(location.state?.from || (data.user.role === 'admin' ? '/admin' : '/account'))
     } catch (err) {
       setError(err.response?.data?.error || 'Could not connect. Check that the API and database are running.')
+      setNeedsVerification(Boolean(err.response?.data?.verification_required))
     } finally { setBusy(false) }
   }
 
@@ -562,6 +571,7 @@ function AuthPage({ mode, onSignedIn }) {
                   {isReg && <span className="field-hint">Use 10 to 72 characters. You can show the password to check what you typed.</span>}
                 </div>
                 {error && <div className="msg msg-error" role="alert">{error}</div>}
+                {needsVerification && <p className="auth-switch">Need a new link? <Link to="/verify-email" state={{ email: emailHint }}>Send verification email</Link></p>}
                 <div className="form-footer">
                   <button className="btn btn-primary btn-full" disabled={busy}>
                     {busy ? 'Please wait…' : isReg ? 'Create account' : 'Sign in'}
@@ -601,7 +611,7 @@ function ForgotPasswordPage() {
     } finally { setBusy(false) }
   }
 
-  return <RecoveryPage title="Reset your password" eyebrow="Account recovery" intro="Enter the email address on your account. We’ll show a generic confirmation so account details stay private." sideNote="Password reset links expire after 30 minutes. Email delivery can be configured by the workshop later.">
+  return <RecoveryPage title="Reset your password" eyebrow="Account recovery" intro="Enter the email address on your account. We’ll email a reset link if an active, verified account uses it." sideNote="Reset links expire after 30 minutes and can be used once. Check your inbox and spam folder.">
     <span className="eyebrow">Forgot password</span>
     <h1>Get a reset link.</h1>
     <p>Use the email address associated with your account.</p>
@@ -609,8 +619,7 @@ function ForgotPasswordPage() {
       <form onSubmit={submit}>
         <label className="field-label" htmlFor="reset-email">Email address<input id="reset-email" name="email" type="email" autoComplete="email" maxLength={254} required /></label>
         {error && <div className="msg msg-error" role="alert">{error}</div>}
-        {result && <div className="msg msg-success" role="status">{result.message} {!result.resetUrl && 'Email delivery is not configured yet; ask the workshop to provide the reset link.'}</div>}
-        {result?.resetUrl && <p className="field-hint">Development reset link: <a className="text-link" href={result.resetUrl}>Open password reset</a></p>}
+        {result && <div className="msg msg-success" role="status">{result.message}</div>}
         <div className="form-footer"><button className="btn btn-primary btn-full" disabled={busy}>{busy ? 'Please wait…' : 'Request reset link'}</button></div>
       </form>
     </div></div>
@@ -659,6 +668,63 @@ function ResetPasswordPage() {
       </form>
     </div></div>
     <p className="auth-switch"><Link to="/forgot-password">Request another reset link</Link></p>
+  </RecoveryPage>
+}
+
+function VerifyEmailPage() {
+  const [searchParams] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [token, setToken] = useState(searchParams.get('token') || '')
+  const [email, setEmail] = useState(location.state?.email || '')
+  const [busy, setBusy] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+
+  async function verify(event) {
+    event.preventDefault()
+    setError(''); setMessage(''); setBusy(true)
+    try {
+      const { data } = await api.post('/auth/verify-email', { token })
+      setMessage(data.message)
+      window.setTimeout(() => navigate('/login', { replace: true }), 1800)
+    } catch (err) {
+      setError(err.response?.data?.error || 'Could not verify this email address.')
+    } finally { setBusy(false) }
+  }
+
+  async function resend(event) {
+    event.preventDefault()
+    const form = event.currentTarget
+    setError(''); setMessage(''); setResending(true)
+    try {
+      const { data } = await api.post('/auth/resend-verification', { email: new FormData(form).get('email') })
+      setMessage(data.message)
+      form.reset()
+    } catch (err) {
+      setError(err.response?.data?.error || 'Could not send another verification link.')
+    } finally { setResending(false) }
+  }
+
+  return <RecoveryPage title="Verify your email" eyebrow="Account activation" intro="Open the verification link from your inbox, or paste its code below to activate your account." sideNote="Verification links expire after 60 minutes and can be used once.">
+    <span className="eyebrow">Activate your account</span>
+    <h1>Check your inbox.</h1>
+    <p>We sent a verification link to {email || 'your email address'}.</p>
+    <div className="stage"><div className="form-card" aria-busy={busy || resending}>
+      <form onSubmit={verify}>
+        <label className="field-label" htmlFor="verify-token">Verification code<input id="verify-token" name="token" value={token} onChange={event => setToken(event.target.value.trim())} autoComplete="one-time-code" required /></label>
+        <span className="field-hint">The code is the token at the end of the link in your email.</span>
+        {error && <div className="msg msg-error" role="alert">{error}</div>}
+        {message && <div className="msg msg-success" role="status">{message}</div>}
+        <div className="form-footer"><button className="btn btn-primary btn-full" disabled={busy || !token}>{busy ? 'Verifying…' : 'Verify email'}</button></div>
+      </form>
+      <form onSubmit={resend} className="verify-resend">
+        <label className="field-label" htmlFor="resend-email">Need another link?<input id="resend-email" name="email" type="email" defaultValue={email} autoComplete="email" maxLength={254} required /></label>
+        <div className="form-footer"><button className="btn btn-ghost btn-full" disabled={resending}>{resending ? 'Sending…' : 'Resend verification link'}</button></div>
+      </form>
+    </div></div>
+    <p className="auth-switch"><Link to="/login">Back to sign in</Link></p>
   </RecoveryPage>
 }
 
@@ -2235,6 +2301,7 @@ function AppShell() {
         <Route path="/register" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/account'} /> : <AuthPage mode="register" onSignedIn={setUser} />} />
         <Route path="/forgot-password" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/account'} /> : <ForgotPasswordPage />} />
         <Route path="/reset-password" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/account'} /> : <ResetPasswordPage />} />
+        <Route path="/verify-email" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/account'} /> : <VerifyEmailPage />} />
         <Route path="/book"     element={<Guard user={user} role="customer"><BookingPage  user={user} /></Guard>} />
         <Route path="/account"  element={<Guard user={user} role="customer"><AccountPage  user={user} /></Guard>} />
         <Route path="/admin"    element={<Guard user={user} role="admin">   <AdminPage    user={user} /></Guard>} />

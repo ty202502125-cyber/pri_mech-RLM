@@ -16,6 +16,10 @@ class EnsureRole
             return response()->json(['error' => 'Please sign in to continue.'], 401);
         }
 
+        if ($user->email_verified_at === null) {
+            return response()->json(['error' => 'Verify your email address before continuing.'], 403);
+        }
+
         if ($user->role !== $role) {
             return response()->json(['error' => 'Mechanic administrator access is required.'], 403);
         }

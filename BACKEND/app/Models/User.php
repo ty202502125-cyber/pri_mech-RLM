@@ -12,7 +12,7 @@ class User extends Authenticatable
 
     protected $table = 'users';
 
-    protected $fillable = ['full_name', 'email', 'password_hash', 'role', 'is_active'];
+    protected $fillable = ['full_name', 'email', 'password_hash', 'role', 'is_active', 'email_verified_at'];
 
     protected $hidden = ['password_hash', 'remember_token'];
 
@@ -20,6 +20,7 @@ class User extends Authenticatable
     {
         return [
             'is_active' => 'boolean',
+            'email_verified_at' => 'datetime',
         ];
     }
 

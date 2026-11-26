@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\PasswordResetMail;
+use App\Mail\VerifyEmailMail;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -10,7 +12,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Throwable;
 
 class AuthController extends Controller
 {
@@ -39,6 +43,7 @@ class AuthController extends Controller
                 'password_hash' => Hash::make($password),
                 'role' => 'customer',
                 'is_active' => true,
+                'email_verified_at' => null,
             ]);
         } catch (QueryException $exception) {
             if (($exception->errorInfo[1] ?? null) === 1062) {
@@ -48,7 +53,12 @@ class AuthController extends Controller
             throw $exception;
         }
 
-        return response()->json(['user' => $this->userPayload($user)], 201);
+        $this->sendVerificationEmail($user);
+
+        return response()->json([
+            'message' => 'We sent a verification link to your email. Check your inbox to activate your account.',
+            'email' => $user->email,
+        ], 201);
     }
 
     public function login(Request $request): JsonResponse
@@ -61,6 +71,17 @@ class AuthController extends Controller
             return response()->json(['error' => 'Email or password is incorrect.'], 401);
         }
 
+        if ($request->user()->email_verified_at === null) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return response()->json([
+                'error' => 'Verify your email address before signing in.',
+                'verification_required' => true,
+            ], 403);
+        }
+
         $request->session()->regenerate();
 
         return response()->json(['user' => $this->userPayload($request->user())]);
@@ -68,6 +89,10 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
+        if ($request->user()->email_verified_at === null) {
+            return response()->json(['error' => 'Verify your email address before continuing.'], 403);
+        }
+
         return response()->json(['user' => $this->userPayload($request->user())]);
     }
 
@@ -84,32 +109,131 @@ class AuthController extends Controller
     {
         $email = Str::lower(trim((string) $request->input('email', '')));
 
-        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if ($email === '' || mb_strlen($email) > 254 || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return response()->json(['error' => 'Enter a valid email address.'], 400);
         }
 
-        $user = User::query()->where('email', $email)->where('is_active', true)->first();
-        $result = ['message' => 'If an active account uses that email, a password reset link has been created.'];
+        $user = User::query()
+            ->where('email', $email)
+            ->where('is_active', true)
+            ->whereNotNull('email_verified_at')
+            ->first();
 
         if ($user) {
+            $expiryMinutes = 30;
             $token = bin2hex(random_bytes(32));
+
             DB::table('password_reset_tokens')->where('user_id', $user->id)->delete();
             DB::table('password_reset_tokens')->insert([
                 'user_id' => $user->id,
                 'token_hash' => hash('sha256', $token),
-                'expires_at' => now('UTC')->addMinutes(30)->format('Y-m-d H:i:s'),
+                'expires_at' => now('UTC')->addMinutes($expiryMinutes)->format('Y-m-d H:i:s'),
                 'created_at' => now('UTC')->format('Y-m-d H:i:s'),
             ]);
 
-            if (app()->environment('local', 'development')) {
-                $origin = rtrim((string) env('FRONTEND_ORIGIN', 'http://localhost:5173'), '/');
-                $result['resetUrl'] = $origin.'/reset-password?token='.$token;
-            } else {
-                logger()->warning('Password reset requested but no mail delivery integration is configured.');
+            $origin = rtrim((string) config('app.frontend_origin'), '/');
+            $resetUrl = $origin.'/reset-password?token='.$token;
+
+            try {
+                Mail::to($user->email)->send(new PasswordResetMail($resetUrl, $expiryMinutes));
+            } catch (Throwable $exception) {
+                logger()->error('Password reset email could not be delivered.', [
+                    'user_id' => $user->id,
+                    'error' => $exception::class,
+                ]);
             }
         }
 
-        return response()->json($result);
+        return response()->json([
+            'message' => 'If an active account uses that email, a password reset link has been sent.',
+        ]);
+    }
+
+    public function verifyEmail(Request $request): JsonResponse
+    {
+        $token = (string) $request->input('token', '');
+
+        if (! preg_match('/^[a-f0-9]{64}$/', $token)) {
+            return response()->json(['error' => 'This verification link is invalid.'], 400);
+        }
+
+        $userId = DB::transaction(function () use ($token): ?int {
+            $verification = DB::table('email_verification_tokens')
+                ->where('token_hash', hash('sha256', $token))
+                ->whereNull('used_at')
+                ->where('expires_at', '>', now('UTC')->format('Y-m-d H:i:s'))
+                ->lockForUpdate()
+                ->first();
+
+            if (! $verification) {
+                return null;
+            }
+
+            DB::table('users')->where('id', $verification->user_id)->update([
+                'email_verified_at' => now('UTC')->format('Y-m-d H:i:s'),
+                'updated_at' => now('UTC')->format('Y-m-d H:i:s'),
+            ]);
+            DB::table('email_verification_tokens')->where('user_id', $verification->user_id)->update([
+                'used_at' => now('UTC')->format('Y-m-d H:i:s'),
+            ]);
+
+            return (int) $verification->user_id;
+        });
+
+        if (! $userId) {
+            return response()->json(['error' => 'This verification link is invalid or expired. Request a new one.'], 400);
+        }
+
+        return response()->json(['message' => 'Email verified. You can sign in now.']);
+    }
+
+    public function resendVerification(Request $request): JsonResponse
+    {
+        $email = Str::lower(trim((string) $request->input('email', '')));
+
+        if ($email === '' || mb_strlen($email) > 254 || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return response()->json(['error' => 'Enter a valid email address.'], 400);
+        }
+
+        $user = User::query()
+            ->where('email', $email)
+            ->where('is_active', true)
+            ->whereNull('email_verified_at')
+            ->first();
+
+        if ($user) {
+            $this->sendVerificationEmail($user);
+        }
+
+        return response()->json([
+            'message' => 'If an unverified account uses that email, a new verification link has been sent.',
+        ]);
+    }
+
+    private function sendVerificationEmail(User $user): void
+    {
+        $expiryMinutes = 60;
+        $token = bin2hex(random_bytes(32));
+
+        DB::table('email_verification_tokens')->where('user_id', $user->id)->delete();
+        DB::table('email_verification_tokens')->insert([
+            'user_id' => $user->id,
+            'token_hash' => hash('sha256', $token),
+            'expires_at' => now('UTC')->addMinutes($expiryMinutes)->format('Y-m-d H:i:s'),
+            'created_at' => now('UTC')->format('Y-m-d H:i:s'),
+        ]);
+
+        $origin = rtrim((string) config('app.frontend_origin'), '/');
+        $verificationUrl = $origin.'/verify-email?token='.$token;
+
+        try {
+            Mail::to($user->email)->send(new VerifyEmailMail($verificationUrl, $expiryMinutes));
+        } catch (Throwable $exception) {
+            logger()->error('Email verification message could not be delivered.', [
+                'user_id' => $user->id,
+                'error' => $exception::class,
+            ]);
+        }
     }
 
     public function resetPassword(Request $request): JsonResponse
