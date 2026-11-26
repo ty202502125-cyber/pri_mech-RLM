@@ -682,6 +682,12 @@ function VerifyEmailPage() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
+  useEffect(() => {
+    if (searchParams.get('token')) {
+      window.history.replaceState({}, document.title, window.location.pathname)
+    }
+  }, [searchParams])
+
   async function verify(event) {
     event.preventDefault()
     setError(''); setMessage(''); setBusy(true)

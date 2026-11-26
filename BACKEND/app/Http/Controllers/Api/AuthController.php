@@ -159,9 +159,12 @@ class AuthController extends Controller
 
         $userId = DB::transaction(function () use ($token): ?int {
             $verification = DB::table('email_verification_tokens')
-                ->where('token_hash', hash('sha256', $token))
-                ->whereNull('used_at')
-                ->where('expires_at', '>', now('UTC')->format('Y-m-d H:i:s'))
+                ->join('users', 'users.id', '=', 'email_verification_tokens.user_id')
+                ->where('email_verification_tokens.token_hash', hash('sha256', $token))
+                ->whereNull('email_verification_tokens.used_at')
+                ->where('email_verification_tokens.expires_at', '>', now('UTC')->format('Y-m-d H:i:s'))
+                ->where('users.is_active', true)
+                ->select('email_verification_tokens.user_id')
                 ->lockForUpdate()
                 ->first();
 
@@ -169,7 +172,7 @@ class AuthController extends Controller
                 return null;
             }
 
-            DB::table('users')->where('id', $verification->user_id)->update([
+            DB::table('users')->where('id', $verification->user_id)->where('is_active', true)->update([
                 'email_verified_at' => now('UTC')->format('Y-m-d H:i:s'),
                 'updated_at' => now('UTC')->format('Y-m-d H:i:s'),
             ]);
@@ -251,9 +254,12 @@ class AuthController extends Controller
 
         $userId = DB::transaction(function () use ($token, $password): ?int {
             $reset = DB::table('password_reset_tokens')
-                ->where('token_hash', hash('sha256', $token))
-                ->whereNull('used_at')
-                ->where('expires_at', '>', now('UTC')->format('Y-m-d H:i:s'))
+                ->join('users', 'users.id', '=', 'password_reset_tokens.user_id')
+                ->where('password_reset_tokens.token_hash', hash('sha256', $token))
+                ->whereNull('password_reset_tokens.used_at')
+                ->where('password_reset_tokens.expires_at', '>', now('UTC')->format('Y-m-d H:i:s'))
+                ->where('users.is_active', true)
+                ->select('password_reset_tokens.user_id')
                 ->lockForUpdate()
                 ->first();
 
@@ -261,7 +267,7 @@ class AuthController extends Controller
                 return null;
             }
 
-            DB::table('users')->where('id', $reset->user_id)->update(['password_hash' => Hash::make($password)]);
+            DB::table('users')->where('id', $reset->user_id)->where('is_active', true)->update(['password_hash' => Hash::make($password)]);
             DB::table('password_reset_tokens')
                 ->where('user_id', $reset->user_id)
                 ->whereNull('used_at')

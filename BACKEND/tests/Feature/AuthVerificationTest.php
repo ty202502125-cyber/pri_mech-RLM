@@ -6,6 +6,7 @@ use App\Mail\PasswordResetMail;
 use App\Mail\VerifyEmailMail;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
@@ -197,6 +198,51 @@ class AuthVerificationTest extends TestCase
             ->getJson('/api/customers/me')
             ->assertForbidden()
             ->assertJsonPath('error', 'Verify your email address before continuing.');
+    }
+
+    public function test_verification_token_cannot_verify_inactive_user(): void
+    {
+        $user = $this->createUser([
+            'email' => 'inactive-verify@example.com',
+            'is_active' => false,
+            'email_verified_at' => null,
+        ]);
+        $token = bin2hex(random_bytes(32));
+
+        DB::table('email_verification_tokens')->insert([
+            'user_id' => $user->id,
+            'token_hash' => hash('sha256', $token),
+            'expires_at' => now('UTC')->addMinutes(60)->format('Y-m-d H:i:s'),
+            'created_at' => now('UTC')->format('Y-m-d H:i:s'),
+        ]);
+
+        $this->postJson('/api/auth/verify-email', ['token' => $token])->assertBadRequest();
+
+        $this->assertNull($user->fresh()->email_verified_at);
+    }
+
+    public function test_reset_token_cannot_reset_inactive_user(): void
+    {
+        $user = $this->createUser([
+            'email' => 'inactive-reset@example.com',
+            'is_active' => false,
+        ]);
+        $token = bin2hex(random_bytes(32));
+        $originalHash = $user->password_hash;
+
+        DB::table('password_reset_tokens')->insert([
+            'user_id' => $user->id,
+            'token_hash' => hash('sha256', $token),
+            'expires_at' => now('UTC')->addMinutes(30)->format('Y-m-d H:i:s'),
+            'created_at' => now('UTC')->format('Y-m-d H:i:s'),
+        ]);
+
+        $this->postJson('/api/auth/reset-password', [
+            'token' => $token,
+            'password' => 'newpassword12345',
+        ])->assertBadRequest();
+
+        $this->assertSame($originalHash, $user->fresh()->password_hash);
     }
 
     /**

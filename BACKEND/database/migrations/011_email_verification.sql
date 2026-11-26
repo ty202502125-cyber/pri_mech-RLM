@@ -9,8 +9,9 @@ BEGIN
     WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'email_verified_at'
   ) THEN
     ALTER TABLE users ADD COLUMN email_verified_at DATETIME NULL AFTER is_active;
-    UPDATE users SET email_verified_at = CURRENT_TIMESTAMP WHERE email_verified_at IS NULL;
   END IF;
+
+  UPDATE users SET email_verified_at = CURRENT_TIMESTAMP WHERE email_verified_at IS NULL;
 END//
 DELIMITER ;
 
