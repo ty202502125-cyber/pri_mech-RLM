@@ -313,6 +313,14 @@ function MechanicSection() {
   const [displayCerts, setDisplayCerts] = useState([])
   const [shuffleTick, setShuffleTick] = useState(0)
   const [bookingEnabled, setBookingEnabled] = useState(null)
+  const [idDrag, setIdDrag] = useState({ x: 0, y: 0 })
+  const [idRelease, setIdRelease] = useState({ x: 0, y: 0 })
+  const [idDragging, setIdDragging] = useState(false)
+  const [idReleasing, setIdReleasing] = useState(false)
+  const [idDetached, setIdDetached] = useState(false)
+  const idDragStartRef = useRef({ pointerId: null, startX: 0, startY: 0, originX: 0, originY: 0 })
+  const idReleaseTimerRef = useRef(null)
+  useEffect(() => () => window.clearTimeout(idReleaseTimerRef.current), [])
   useEffect(() => {
     api.get('/mechanic-profile').then(({ data }) => setProfile(data.profile)).catch(() => setProfile(null))
     api.get('/builds').then(({ data }) => { setBuilds(data.builds); setDisplayBuilds(data.builds) }).catch(() => {})
@@ -341,6 +349,46 @@ function MechanicSection() {
     }, ANIMATION_CONFIG.shuffleIntervalMs)
     return () => window.clearInterval(id)
   }, [])
+
+  const onIdPointerDown = event => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    window.clearTimeout(idReleaseTimerRef.current)
+    idDragStartRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: idDrag.x,
+      originY: idDrag.y,
+    }
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+    setIdDragging(true)
+    setIdReleasing(false)
+    setIdDetached(false)
+  }
+
+  const onIdPointerMove = event => {
+    const drag = idDragStartRef.current
+    if (!idDragging || drag.pointerId !== event.pointerId) return
+    setIdDrag({
+      x: drag.originX + event.clientX - drag.startX,
+      y: drag.originY + event.clientY - drag.startY,
+    })
+  }
+
+  const onIdPointerUp = event => {
+    const drag = idDragStartRef.current
+    if (drag.pointerId !== event.pointerId) return
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture?.(event.pointerId)
+    setIdRelease({ x: idDrag.x, y: idDrag.y })
+    setIdDrag({ x: 0, y: 0 })
+    setIdDragging(false)
+    setIdReleasing(true)
+    setIdDetached(true)
+    window.clearTimeout(idReleaseTimerRef.current)
+    idReleaseTimerRef.current = window.setTimeout(() => setIdReleasing(false), 820)
+  }
+
   return (
     <section className='mech-section' id='mechanic'>
       <div className='mech-col'>
@@ -348,16 +396,34 @@ function MechanicSection() {
         <h2 className='section-h2'>Meet the mechanic.</h2>
         {profile ? <>
           <div className='mech-bio-grid'>
-            <div className='mech-photo-stack mech-id-card'>
+            <div
+              className={`mech-photo-stack mech-id-card ${idDragging ? 'is-dragging' : ''} ${idReleasing ? 'is-releasing' : ''} ${idDetached ? 'is-detached' : ''}`}
+              tabIndex={0}
+              role='group'
+              aria-roledescription='draggable mechanic ID'
+              aria-label={`${profile.full_name} mechanic ID. Drag and release to detach.`}
+              style={{
+                '--id-drag-x': `${idDrag.x}px`,
+                '--id-drag-y': `${idDrag.y}px`,
+                '--id-release-x': `${idRelease.x}px`,
+                '--id-release-y': `${idRelease.y}px`,
+                transform: idDragging ? `translate(${idDrag.x}px, ${idDrag.y}px) rotate(${idDrag.x * 0.025}deg)` : undefined,
+              }}
+              onPointerDown={onIdPointerDown}
+              onPointerMove={onIdPointerMove}
+              onPointerUp={onIdPointerUp}
+              onPointerCancel={onIdPointerUp}
+            >
               <span className='mech-id-lanyard' aria-hidden='true' />
               <span className='mech-id-punch' aria-hidden='true' />
-              <span className='mech-id-brand'>Spokes</span>
+              <span className='mech-id-brand'><span className='mech-id-emblem' aria-hidden='true'><WrenchIcon /></span>Spokes</span>
               <span className='mech-id-photo-frame'>
                 <img
                   className='mech-id-photo'
                   src={mechanicPortrait}
                   alt={`${profile.full_name} — mechanic at Spokes`}
                   fetchPriority='high'
+                  draggable={false}
                 />
               </span>
               <span className='mech-id-meta'>
