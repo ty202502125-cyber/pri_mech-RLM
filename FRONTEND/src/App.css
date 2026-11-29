@@ -940,3 +940,241 @@ body.cursor-press .cursor-effects-dot { width: 8px; height: 8px; margin: -4px 0 
 /* keyframes */
 @keyframes pulse-dot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .55; transform: scale(.82); } }
 @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+/* ════════════════════════════════════════════════════════════════
+   Repair block — mechanic portrait transition + auth forms + calmer palette
+   (appended last; wins on equal specificity)
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Mechanic picture profile transition ─────────────────── */
+.mech-photo-stack {
+  position: relative;
+  border-radius: 28px;
+  overflow: hidden;
+  aspect-ratio: 4 / 4.6;
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02));
+  box-shadow: var(--shadow);
+  isolation: isolate;
+  transform: translateZ(0);
+}
+
+.mech-photo-stack .mech-portrait-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transition: opacity .55s var(--ease), transform .9s var(--ease), filter .55s var(--ease);
+  will-change: opacity, transform;
+}
+
+/* base image */
+.mech-photo-stack .mech-portrait-primary {
+  opacity: 1;
+  z-index: 1;
+}
+
+/* hover image sits exactly on top, hidden until hover/focus */
+.mech-photo-stack .mech-portrait-hover {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  z-index: 2;
+}
+
+/* smooth crossfade + gentle zoom; no layout shift */
+.mech-photo-stack:hover .mech-portrait-primary,
+.mech-photo-stack:focus-within .mech-portrait-primary {
+  opacity: 0;
+  transform: scale(1.035);
+  filter: saturate(1.02);
+}
+.mech-photo-stack:hover .mech-portrait-hover,
+.mech-photo-stack:focus-within .mech-portrait-hover {
+  opacity: 1;
+  transform: scale(1.035);
+}
+
+/* neutralize conflicting restored modifiers */
+.mech-photo-stack .mech-portrait-image--base,
+.mech-photo-stack .mech-portrait-image--hover { /* legacy hook, unused in JSX */
+  position: absolute;
+  inset: 0;
+}
+.mech-photo-stack:hover .mech-portrait-image--base { opacity: 1; }
+.mech-photo-stack:hover .mech-portrait-image--hover { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mech-photo-stack .mech-portrait-image { transition: none; }
+  .mech-photo-stack:hover .mech-portrait-primary,
+  .mech-photo-stack:hover .mech-portrait-hover { transform: none; }
+}
+
+/* ── 2. Forms + inputs (login / register / all fields) ──────── */
+button, input, select, textarea { font: inherit; color: inherit; }
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+select,
+textarea {
+  width: 100%;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm, 12px);
+  line-height: 1.4;
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+  box-sizing: border-box;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):hover,
+select:not(:disabled):hover,
+textarea:not(:disabled):hover { border-color: var(--line-strong); background-color: var(--surface-hover); }
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+input::placeholder, textarea::placeholder { color: var(--ink-3); opacity: .85; }
+input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-allowed; }
+
+/* label + sibling input structure used on auth pages */
+.field { margin-bottom: 18px; }
+.field > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.field > select,
+.field > textarea,
+.field > .password-control { width: 100%; }
+.field-label {
+  display: block;
+  margin-bottom: 7px;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  text-transform: none;
+  color: var(--ink-2);
+}
+/* undo restored numbered-step label decoration */
+.field-label::before { content: none; counter-increment: none; display: none; }
+.form-card form { counter-reset: none; }
+.field-hint { display: block; margin-top: 6px; font-size: 12.5px; color: var(--ink-3); font-weight: 400; }
+
+/* password field */
+.password-control { position: relative; display: block; width: 100%; }
+.password-control > input { width: 100%; }
+.auth-password-input { padding-right: 96px !important; }
+.password-eye,
+.auth-password-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-height: 34px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-solid);
+  color: var(--ink-2);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  text-transform: none;
+  cursor: pointer;
+  transition: color .18s ease, background .18s ease, border-color .18s ease;
+}
+.password-eye:hover,
+.auth-password-toggle:hover { color: var(--ink); background: var(--surface-hover); border-color: var(--line-strong); }
+
+/* form card — calm surface, no hard double border */
+.form-card, .modal, .customer-review-form {
+  background: var(--surface);
+  -webkit-backdrop-filter: blur(16px) saturate(1.1);
+  backdrop-filter: blur(16px) saturate(1.1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius, 20px);
+  box-shadow: var(--shadow-sm);
+}
+
+/* messages — soft tinted, readable */
+.msg {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 12px);
+  font-weight: 500;
+  color: var(--ink);
+  box-shadow: none;
+}
+.msg-error { background: rgba(255, 143, 158, .10); border-color: rgba(255, 143, 158, .32); color: var(--err-text); }
+.msg-success { background: rgba(126, 226, 184, .10); border-color: rgba(126, 226, 184, .30); color: var(--ok); }
+[data-theme="light"] .msg-error { color: #b4233c; }
+[data-theme="light"] .msg-success { color: #1f7a52; }
+
+/* ── 3. Calmer color combinations ───────────────────────────── */
+/* remove loud rainbow backdrop behind auth/forms */
+.stage { position: relative; isolation: isolate; padding: 28px; }
+.stage::before { content: none; background: none; }
+
+/* auth side panel: subtle surface instead of saturated block */
+.auth-side {
+  background: var(--surface-solid);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius, 20px);
+  box-shadow: var(--shadow);
+}
+.auth-side h2 { color: var(--ink); }
+.auth-side p { color: var(--ink-2); }
+.auth-side .eyebrow { color: var(--accent-2); }
+.auth-side-note {
+  background: var(--surface);
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 12px);
+  font-family: var(--font);
+}
+.auth-form-side h1 { color: var(--ink); }
+
+/* notice / selected states — tinted, not saturated */
+.notice {
+  background: var(--accent-soft);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 12px);
+  box-shadow: none;
+  font-weight: 500;
+}
+.service-choice { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm, 12px); }
+.service-choice:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+.service-choice.is-selected {
+  background: var(--accent-soft);
+  color: var(--ink);
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 1px var(--accent-2);
+  transform: none;
+}
+.service-choice.is-selected small { color: var(--ink-2); }
+.tab[aria-selected="true"] { background: var(--accent-soft); color: var(--ink); box-shadow: none; }
+.review-rating button.selected { background: var(--accent-soft); color: var(--ink); }
+.process-step-label { background: var(--surface-solid); color: var(--accent-2); border: 1px solid var(--line); }
+
+/* buttons keep strong primary but calm shadows */
+.btn { box-shadow: none; }
+.btn-primary { box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+
+/* light-theme safety for restored pieces */
+[data-theme="light"] .form-card,
+[data-theme="light"] .modal,
+[data-theme="light"] .customer-review-form { background: var(--surface-solid); border-color: var(--line); }
+[data-theme="light"] .auth-side { background: var(--surface-solid); color: var(--ink); }
