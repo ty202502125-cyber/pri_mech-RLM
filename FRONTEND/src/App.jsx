@@ -42,16 +42,33 @@ const workshopTimeLabel = value => new Intl.DateTimeFormat([], {
   timeZone: WORKSHOP_TIME_ZONE, hour: 'numeric', minute: '2-digit',
 }).format(new Date(value))
 
-/* ── Animation configuration (tune here) ───────────────────── */
+/* ── Animation + interaction config ───────────────────────── */
 const ANIMATION_CONFIG = {
-  // Cursor / dotted background
-  cursorPulseMs: 2200,
-  dotDriftMs: 14000,
-  // Mechanic portrait Ken-Burns
-  portraitKenBurnsMs: 20000,
-  // Shuffle interval for featured builds & certificates
+  cursorSpotlight: true,
   shuffleEnabled: true,
-  shuffleIntervalMs: 2000,
+  shuffleIntervalMs: 4500,
+}
+
+function useReveal() {
+  const ref = useRef(null)
+  useEffect(() => {
+    const node = ref.current
+    if (!node) return undefined
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) { node.classList.add('is-visible'); return undefined }
+    const obs = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { node.classList.add('is-visible'); obs.disconnect() }
+    }, { threshold: 0.14, rootMargin: '0px 0px -8% 0px' })
+    obs.observe(node)
+    return () => obs.disconnect()
+  }, [])
+  return ref
+}
+
+function Reveal({ as: Tag = 'div', className = '', delay = 0, children, ...props }) {
+  const ref = useReveal()
+  const cls = ['reveal', delay ? `reveal-delay-${delay}` : '', className].filter(Boolean).join(' ')
+  return <Tag ref={ref} className={cls} {...props}>{children}</Tag>
 }
 
 /* ── Wrench icon ──────────────────────────────────────────── */
@@ -65,8 +82,15 @@ function WrenchIcon() {
 
 /* ── Header ───────────────────────────────────────────────── */
 function Header({ user, onLogout, dark, onToggleTheme }) {
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 10)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
   return (
-    <header className="hdr">
+    <header className={`hdr ${scrolled ? 'is-scrolled' : ''}`}>
       <div className="hdr-inner">
         <Link className="brand" to="/">
           <span className="brand-icon"><WrenchIcon /></span>
@@ -144,16 +168,28 @@ function CursorEffects() {
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)')
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     if (!finePointer.matches || reducedMotion.matches) return undefined
-
     const cursor = cursorRef.current
     const ring = ringRef.current
+    if (!cursor || !ring) return undefined
+
+    let raf = 0, tx = -100, ty = -100, rx = -100, ry = -100, cx = -100, cy = -100
     document.body.classList.add('cursor-effects-enabled')
-    const move = event => {
-      document.body.style.setProperty('--cursor-x', `${event.clientX}px`)
-      document.body.style.setProperty('--cursor-y', `${event.clientY}px`)
-      cursor.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`
-      ring.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`
+    const render = () => {
+      rx += (tx - rx) * 0.14
+      ry += (ty - ry) * 0.14
+      cx += (tx - cx) * 0.32
+      cy += (ty - cy) * 0.32
+      ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`
+      cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0)`
+      if (ANIMATION_CONFIG.cursorSpotlight) {
+        document.body.style.setProperty('--cursor-x', `${tx}px`)
+        document.body.style.setProperty('--cursor-y', `${ty}px`)
+      }
+      raf = window.requestAnimationFrame(render)
     }
+    raf = window.requestAnimationFrame(render)
+
+    const move = event => { tx = event.clientX; ty = event.clientY }
     const updateTarget = event => {
       const target = event.target instanceof Element
         ? event.target.closest('a, button, input, select, textarea, label, [role="button"]')
@@ -161,21 +197,28 @@ function CursorEffects() {
       document.body.classList.toggle('cursor-over-target', Boolean(target))
       document.body.classList.toggle('cursor-native', Boolean(target?.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, [contenteditable="true"]')))
     }
+    const down = () => document.body.classList.add('cursor-press')
+    const up = () => document.body.classList.remove('cursor-press')
     const hide = () => document.body.classList.add('cursor-hidden')
     const show = () => document.body.classList.remove('cursor-hidden')
 
     window.addEventListener('pointermove', move, { passive: true })
+    window.addEventListener('pointerdown', down, { passive: true })
+    window.addEventListener('pointerup', up, { passive: true })
     window.addEventListener('pointerover', updateTarget, { passive: true })
     window.addEventListener('pointerout', updateTarget, { passive: true })
     document.documentElement.addEventListener('pointerleave', hide)
     document.documentElement.addEventListener('pointerenter', show)
     return () => {
+      window.cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerdown', down)
+      window.removeEventListener('pointerup', up)
       window.removeEventListener('pointerover', updateTarget)
       window.removeEventListener('pointerout', updateTarget)
       document.documentElement.removeEventListener('pointerleave', hide)
       document.documentElement.removeEventListener('pointerenter', show)
-      document.body.classList.remove('cursor-effects-enabled', 'cursor-over-target', 'cursor-native', 'cursor-hidden')
+      document.body.classList.remove('cursor-effects-enabled', 'cursor-over-target', 'cursor-native', 'cursor-hidden', 'cursor-press')
       document.body.style.removeProperty('--cursor-x')
       document.body.style.removeProperty('--cursor-y')
     }
@@ -198,15 +241,15 @@ function ServiceList() {
   }, [])
   return (
     <div className="svc-grid">
-      {services.map(s => (
-        <article className="svc-card" key={s.id}>
+      {services.map((s, i) => (
+        <Reveal as="article" className="svc-card" key={s.id} delay={i % 3}>
           <span className="svc-name">{s.name}</span>
           <p className="svc-desc">{s.description}</p>
           <div className="svc-foot">
             <span className="svc-price">From {money(s.starting_price)}</span>
             <span className="svc-dur">{s.estimated_minutes} min</span>
           </div>
-        </article>
+        </Reveal>
       ))}
       {error && <p className="inline-err">{error}</p>}
       {!error && !services.length && <p className="muted">Loading services…</p>}
@@ -676,7 +719,7 @@ function VerifyEmailPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const [token, setToken] = useState(searchParams.get('token') || '')
-  const [email, setEmail] = useState(location.state?.email || '')
+  const email = location.state?.email || ''
   const [busy, setBusy] = useState(false)
   const [resending, setResending] = useState(false)
   const [error, setError] = useState('')
