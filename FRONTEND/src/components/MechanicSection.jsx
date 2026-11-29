@@ -46,7 +46,7 @@ export default function MechanicSection() {
           <div className="mech-photo-stack">
             <img
               src={MECHANIC.photo}
-              alt={`${MECHANIC.name} — mechanic at Spoke & Wrench`}
+              alt={`${MECHANIC.name} — mechanic at Spokes`}
               className="mech-portrait"
               onError={e => { e.currentTarget.parentElement.dataset.imageError = 'true' }}
             />

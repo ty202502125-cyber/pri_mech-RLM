@@ -74,8 +74,8 @@ function Reveal({ as: Tag = 'div', className = '', delay = 0, children, ...props
 /* ── Wrench icon ──────────────────────────────────────────── */
 function WrenchIcon() {
   return (
-    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M13.4 2.6a4 4 0 0 0-5.3 5.3L2 14l1.4 1.4 6.1-6.1a4 4 0 0 0 5.3-5.3L12.5 6.3 9.7 3.5l2.2-1.4-.5.5ZM3 13 2 14l1-1Z" fillRule="evenodd"/>
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z" />
     </svg>
   )
 }
@@ -114,7 +114,7 @@ function Header({ user, onLogout, dark, onToggleTheme }) {
         <Link className="brand" to="/">
           <span className="brand-icon"><WrenchIcon /></span>
           <span>
-            <span className="brand-name">Spoke &amp; Wrench</span>
+            <span className="brand-name">Spokes</span>
             <small className="brand-sub">Independent Bicycle Service</small>
           </span>
         </Link>
@@ -158,7 +158,7 @@ function Footer() {
     <footer className="ftr">
       <div className="ftr-inner">
         <div className="ftr-brand">
-          <span className="ftr-brand-name">Spoke &amp; Wrench</span>
+          <span className="ftr-brand-name">Spokes</span>
           <span className="ftr-brand-sub">Independent Bicycle Service · {CITY}</span>
         </div>
         <div className="ftr-contact">
@@ -171,7 +171,7 @@ function Footer() {
           </div>
         </div>
         <div className="ftr-bottom">
-          <span>© {year} Spoke &amp; Wrench · All rights reserved</span>
+          <span>© {year} Spokes · All rights reserved</span>
           <span>By appointment only · Zamboanga City, PH</span>
         </div>
       </div>
@@ -353,7 +353,7 @@ function MechanicSection() {
               <img
                 className='mech-portrait-image mech-portrait-primary'
                 src={mechanicPortrait}
-                alt={`${profile.full_name} — mechanic at Spoke & Wrench`}
+                alt={`${profile.full_name} — mechanic at Spokes`}
                 fetchPriority='high'
               />
               <img

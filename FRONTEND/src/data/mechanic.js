@@ -15,7 +15,7 @@ export const MECHANIC = {
     { src: featuredBikeBuild, alt: 'Mechanic’s featured bicycle build', caption: 'Build photo 3' },
     { src: featuredBikeBuild, alt: 'Mechanic’s featured bicycle build', caption: 'Build photo 4' },
   ],
-  bio: `I've been wrenching on bicycles for over twelve years — road bikes, mountain bikes, city commuters, and everything in between. I started Spoke & Wrench because riders deserved a shop where every bike gets the same careful attention, not just the expensive ones.
+  bio: `I've been wrenching on bicycles for over twelve years — road bikes, mountain bikes, city commuters, and everything in between. I started Spokes because riders deserved a shop where every bike gets the same careful attention, not just the expensive ones.
 
 I'll never recommend a repair you don't need, and I'll always explain what I'm doing before I do it.`,
   highlights: [
