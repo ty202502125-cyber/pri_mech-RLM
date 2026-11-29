@@ -1181,3 +1181,30 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
 [data-theme="light"] .modal,
 [data-theme="light"] .customer-review-form { background: var(--surface-solid); border-color: var(--line); }
 [data-theme="light"] .auth-side { background: var(--surface-solid); color: var(--ink); }
+
+/* ── Auth switch + forgot — calm lettering, appended last ──────── */
+.auth-switch {
+  margin: 18px 0 0;
+  padding-inline: 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.auth-switch-line { margin: 0; }
+.auth-switch a,
+.auth-forgot a {
+  color: var(--accent-2);
+  font-weight: 600;
+  text-decoration: none;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.auth-switch a:hover,
+.auth-forgot a:hover { text-decoration: underline; color: var(--ink); }
+.auth-forgot { margin: 8px 0 0; text-align: center; font-size: 13.5px; font-weight: 500; color: var(--ink-2); }
+.auth-forgot a { font-weight: 600; }
+.auth-switch a { font-weight: 600; text-decoration-thickness: 1px; }
+.auth-form-side > .eyebrow, .auth-side > .eyebrow { letter-spacing: .08em; text-transform: uppercase; font-size: 12px; font-weight: 700; }
+

@@ -641,11 +641,13 @@ function AuthPage({ mode, onSignedIn }) {
                 </div>
               </form>
             </div></div>
-            <p className="auth-switch">
-              {isReg ? 'Already have an account? ' : 'New to the workshop? '}
-              <Link to={isReg ? '/login' : '/register'}>{isReg ? 'Sign in' : 'Create an account'}</Link>
-              {!isReg && <> · <Link to="/forgot-password">Forgot password?</Link></>}
-            </p>
+            <div className="auth-switch">
+              <p className="auth-switch-line">
+                {isReg ? 'Already have an account? ' : 'New to the workshop? '}
+                <Link to={isReg ? '/login' : '/register'}>{isReg ? 'Sign in' : 'Create an account'}</Link>
+              </p>
+              {!isReg && <p className="auth-forgot"><Link to="/forgot-password">Forgot password?</Link></p>}
+            </div>
           </div>
         </div>
       </main>
