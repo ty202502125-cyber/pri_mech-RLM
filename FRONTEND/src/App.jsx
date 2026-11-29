@@ -3,7 +3,6 @@ import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate,
 import api from './services/api'
 import RepairWorkspace from './components/RepairWorkspace'
 import mechanicPortrait from './assets/palluh.png'
-import mechanicHoverPortrait from './assets/palshy.png'
 import './App.css'
 
 /* ── Formatters ───────────────────────────────────────────── */
@@ -349,19 +348,23 @@ function MechanicSection() {
         <h2 className='section-h2'>Meet the mechanic.</h2>
         {profile ? <>
           <div className='mech-bio-grid'>
-            <div className='mech-photo-stack'>
-              <img
-                className='mech-portrait-image mech-portrait-primary'
-                src={mechanicPortrait}
-                alt={`${profile.full_name} — mechanic at Spokes`}
-                fetchPriority='high'
-              />
-              <img
-                className='mech-portrait-image mech-portrait-hover'
-                src={mechanicHoverPortrait}
-                alt=''
-                aria-hidden='true'
-              />
+            <div className='mech-photo-stack mech-id-card'>
+              <span className='mech-id-lanyard' aria-hidden='true' />
+              <span className='mech-id-punch' aria-hidden='true' />
+              <span className='mech-id-brand'>Spokes</span>
+              <span className='mech-id-photo-frame'>
+                <img
+                  className='mech-id-photo'
+                  src={mechanicPortrait}
+                  alt={`${profile.full_name} — mechanic at Spokes`}
+                  fetchPriority='high'
+                />
+              </span>
+              <span className='mech-id-meta'>
+                <span className='mech-id-name'>{profile.full_name}</span>
+                <span className='mech-id-role'>{profile.role}</span>
+                <span className='mech-id-label'>Mechanic ID</span>
+              </span>
             </div>
             <div className='mech-info'>
               <div className='mech-name-row'>

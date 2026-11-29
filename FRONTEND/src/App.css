@@ -1208,3 +1208,261 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
 .auth-switch a { font-weight: 600; text-decoration-thickness: 1px; }
 .auth-form-side > .eyebrow, .auth-side > .eyebrow { letter-spacing: .08em; text-transform: uppercase; font-size: 12px; font-weight: 700; }
 
+/* ── Hanging mechanic ID + no picture transition, appended last ─── */
+.mech-id-card {
+  max-width: 348px;
+  width: 100%;
+  margin-inline: auto;
+  aspect-ratio: auto;
+  overflow: visible;
+  border-radius: 18px;
+  padding: 54px 16px 18px;
+  background: var(--surface-solid);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow);
+  transform: rotate(-1.2deg);
+  transition: none;
+}
+.mech-id-card .mech-id-lanyard {
+  position: absolute;
+  inset: -58px 30% auto 30%;
+  height: 58px;
+  border: 3px solid var(--line-strong);
+  border-bottom: 0;
+  border-radius: 999px 999px 0 0;
+  pointer-events: none;
+}
+.mech-id-card .mech-id-punch {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  width: 34px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  transform: translateX(-50%);
+}
+.mech-id-card .mech-id-brand {
+  position: absolute;
+  top: 30px;
+  left: 16px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+}
+.mech-id-card .mech-id-photo-frame {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1.12;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.mech-id-card .mech-id-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: none;
+  filter: none;
+  transition: none;
+}
+.mech-id-card .mech-id-meta {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+  text-align: left;
+}
+.mech-id-card .mech-id-name {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.mech-id-card .mech-id-role {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.mech-id-card .mech-id-label {
+  justify-self: start;
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--accent-soft);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+}
+.mech-id-card .mech-portrait-image,
+.mech-id-card .mech-portrait-primary,
+.mech-id-card .mech-portrait-hover,
+.mech-id-card .mech-portrait-image--base,
+.mech-id-card .mech-portrait-image--hover,
+.mech-id-card .mech-id-photo,
+.mech-id-card.mech-photo-stack:hover .mech-portrait-primary,
+.mech-id-card.mech-photo-stack:focus-within .mech-portrait-primary,
+.mech-id-card.mech-photo-stack:hover .mech-portrait-hover,
+.mech-id-card.mech-photo-stack:focus-within .mech-portrait-hover {
+  transition: none;
+  transform: none;
+  filter: none;
+  opacity: 1;
+}
+.mech-id-card.mech-photo-stack:hover .mech-id-photo { transform: none; filter: none; }
+
+/* ── Hanging ID animations; picture itself stays static ─────── */
+@keyframes mech-id-sway {
+  0%, 100% { transform: translateY(0) rotate(-1.8deg); }
+  50% { transform: translateY(-6px) rotate(1.8deg); }
+}
+@keyframes mech-id-strap {
+  0%, 100% { opacity: .72; }
+  50% { opacity: 1; }
+}
+@keyframes mech-id-punch {
+  0%, 100% { transform: translateX(-50%) scale(1); opacity: .78; }
+  50% { transform: translateX(-50%) scale(1.14); opacity: 1; }
+}
+@keyframes mech-id-label-shine {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+  50% { box-shadow: 0 0 0 4px var(--accent-soft); }
+}
+
+.mech-id-card {
+  animation: mech-id-sway 3.8s ease-in-out infinite;
+}
+.mech-id-card .mech-id-lanyard {
+  animation: mech-id-strap 4s ease-in-out infinite;
+}
+.mech-id-card .mech-id-punch {
+  animation: mech-id-punch 3.2s ease-in-out infinite;
+}
+.mech-id-card .mech-id-label {
+  animation: mech-id-label-shine 3.8s ease-in-out infinite;
+}
+.mech-id-card::after {
+  content: "";
+  position: absolute;
+  inset: 54px 16px auto 16px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--accent-2), transparent);
+  pointer-events: none;
+  z-index: 3;
+  animation: mech-id-scan 3.4s ease-in-out infinite;
+}
+@keyframes mech-id-scan {
+  0%, 100% { opacity: 0; transform: translateY(0); }
+  18%, 82% { opacity: .72; }
+  50% { opacity: .95; transform: translateY(172px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mech-id-card,
+  .mech-id-card::after,
+  .mech-id-card .mech-id-lanyard,
+  .mech-id-card .mech-id-punch,
+  .mech-id-card .mech-id-label {
+    animation: none;
+  }
+}
+
+/* ── Spokes ID refinement, appended last ────────────────────── */
+.mech-id-card {
+  max-width: 332px;
+  padding: 60px 18px 20px;
+  border-radius: 22px;
+  border: 1px solid var(--line-strong);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, 0) 34%),
+    linear-gradient(145deg, var(--surface-solid), var(--bg-elev));
+  box-shadow: 0 28px 70px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.mech-id-card .mech-id-lanyard {
+  inset: -66px 23% auto 23%;
+  height: 66px;
+  border-width: 4px;
+  border-color: var(--line-strong);
+  background: linear-gradient(90deg, transparent 0 12%, rgba(255, 255, 255, .12) 12% 16%, transparent 16% 84%, rgba(255, 255, 255, .12) 84% 88%, transparent 88%);
+}
+.mech-id-card .mech-id-lanyard::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 24px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid var(--line-strong);
+  background: var(--surface-solid);
+  transform: translateX(-50%);
+}
+.mech-id-card .mech-id-punch {
+  top: 24px;
+  width: 38px;
+  height: 12px;
+  background: var(--bg);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .45), 0 1px 0 rgba(255, 255, 255, .08);
+}
+.mech-id-card .mech-id-brand {
+  top: 34px;
+  left: 18px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--accent-soft);
+  font-size: 11px;
+  letter-spacing: .12em;
+}
+.mech-id-card .mech-id-photo-frame {
+  aspect-ratio: 1 / 1.08;
+  border-radius: 16px;
+  border: 1px solid var(--line-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 14px 34px rgba(0, 0, 0, .22);
+}
+.mech-id-card .mech-id-meta {
+  margin-top: 16px;
+  gap: 5px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.mech-id-card .mech-id-name {
+  font-size: 19px;
+  letter-spacing: -.02em;
+}
+.mech-id-card .mech-id-role {
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+.mech-id-card .mech-id-label {
+  margin-top: 7px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  letter-spacing: .08em;
+}
+.mech-id-card .mech-id-meta::after {
+  content: "";
+  display: block;
+  height: 9px;
+  margin-top: 9px;
+  border-radius: 3px;
+  opacity: .38;
+  background: repeating-linear-gradient(90deg, var(--ink-3) 0 2px, transparent 2px 5px, var(--ink-3) 5px 6px, transparent 6px 10px);
+}
+.mech-id-card::after {
+  inset: 62px 18px auto 18px;
+}
+
