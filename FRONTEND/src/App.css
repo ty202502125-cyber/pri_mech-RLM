@@ -1071,16 +1071,19 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
 /* password field */
 .password-control { position: relative; display: block; width: 100%; }
 .password-control > input { width: 100%; }
-.auth-password-input { padding-right: 96px !important; }
+.auth-password-input { padding-right: 48px !important; }
 .password-eye,
 .auth-password-toggle {
+  display: inline-grid;
+  place-items: center;
   position: absolute;
   right: 6px;
   top: 50%;
   transform: translateY(-50%);
   min-height: 34px;
   height: 34px;
-  padding: 0 12px;
+  width: 34px;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: 9px;
   background: var(--surface-solid);

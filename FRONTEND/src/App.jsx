@@ -80,6 +80,25 @@ function WrenchIcon() {
   )
 }
 
+/* ── Password visibility icons ────────────────────────────── */
+function EyeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  )
+}
+function EyeOffIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a17.3 17.3 0 0 1-2.2 3.2M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a10.9 10.9 0 0 0 4.4-.9" />
+      <path d="m3 3 18 18" />
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    </svg>
+  )
+}
+
 /* ── Header ───────────────────────────────────────────────── */
 function Header({ user, onLogout, dark, onToggleTheme }) {
   const [scrolled, setScrolled] = useState(false)
@@ -609,7 +628,7 @@ function AuthPage({ mode, onSignedIn }) {
                     <input className="auth-password-input" id="password" name="password" type={showPassword ? 'text' : 'password'}
                       autoComplete={isReg ? 'new-password' : 'current-password'}
                       minLength={isReg ? 10 : undefined} maxLength={72} required />
-                    <button className="password-eye auth-password-toggle" type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? 'Hide' : 'Show'}</button>
+                    <button className="password-eye auth-password-toggle" type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOffIcon /> : <EyeIcon />}</button>
                   </div>
                   {isReg && <span className="field-hint">Use 10 to 72 characters. You can show the password to check what you typed.</span>}
                 </div>
