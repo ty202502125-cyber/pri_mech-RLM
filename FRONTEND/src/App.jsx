@@ -318,9 +318,39 @@ function MechanicSection() {
   const [idDragging, setIdDragging] = useState(false)
   const [idReleasing, setIdReleasing] = useState(false)
   const [idDetached, setIdDetached] = useState(false)
+  const [idScrollSwaying, setIdScrollSwaying] = useState(false)
   const idDragStartRef = useRef({ pointerId: null, startX: 0, startY: 0, originX: 0, originY: 0 })
+  const idDragRef = useRef({ x: 0, y: 0 })
   const idReleaseTimerRef = useRef(null)
-  useEffect(() => () => window.clearTimeout(idReleaseTimerRef.current), [])
+  const idScrollTimerRef = useRef(null)
+  const idCardRef = useRef(null)
+  useEffect(() => () => {
+    window.clearTimeout(idReleaseTimerRef.current)
+    window.clearTimeout(idScrollTimerRef.current)
+  }, [])
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+    let frame = 0
+    const onScroll = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(() => {
+        frame = 0
+        const node = idCardRef.current
+        if (!node) return
+        const rect = node.getBoundingClientRect()
+        if (rect.bottom < -80 || rect.top > window.innerHeight + 80) return
+        setIdScrollSwaying(true)
+        window.clearTimeout(idScrollTimerRef.current)
+        idScrollTimerRef.current = window.setTimeout(() => setIdScrollSwaying(false), 1400)
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll, { capture: true })
+      if (frame) window.cancelAnimationFrame(frame)
+      window.clearTimeout(idScrollTimerRef.current)
+    }
+  }, [])
   useEffect(() => {
     api.get('/mechanic-profile').then(({ data }) => setProfile(data.profile)).catch(() => setProfile(null))
     api.get('/builds').then(({ data }) => { setBuilds(data.builds); setDisplayBuilds(data.builds) }).catch(() => {})
@@ -354,14 +384,15 @@ function MechanicSection() {
     if (event.button !== 0) return
     event.preventDefault()
     window.clearTimeout(idReleaseTimerRef.current)
+    const current = idDragRef.current
     idDragStartRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      originX: idDrag.x,
-      originY: idDrag.y,
+      originX: current.x,
+      originY: current.y,
     }
-    event.currentTarget.setPointerCapture?.(event.pointerId)
+    try { event.currentTarget.setPointerCapture?.(event.pointerId) } catch { /* pointer may already be released */ }
     setIdDragging(true)
     setIdReleasing(false)
     setIdDetached(false)
@@ -370,23 +401,36 @@ function MechanicSection() {
   const onIdPointerMove = event => {
     const drag = idDragStartRef.current
     if (!idDragging || drag.pointerId !== event.pointerId) return
-    setIdDrag({
+    const next = {
       x: drag.originX + event.clientX - drag.startX,
       y: drag.originY + event.clientY - drag.startY,
-    })
+    }
+    idDragRef.current = next
+    setIdDrag(next)
   }
 
   const onIdPointerUp = event => {
     const drag = idDragStartRef.current
     if (drag.pointerId !== event.pointerId) return
-    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture?.(event.pointerId)
-    setIdRelease({ x: idDrag.x, y: idDrag.y })
+    const release = { ...idDragRef.current }
+    idDragStartRef.current = { ...drag, pointerId: null }
+    idDragRef.current = { x: 0, y: 0 }
+
+    // Commit release first; pointer capture cleanup must never cancel the animation.
+    setIdRelease(release)
     setIdDrag({ x: 0, y: 0 })
     setIdDragging(false)
-    setIdReleasing(true)
+    setIdReleasing(false)
     setIdDetached(true)
     window.clearTimeout(idReleaseTimerRef.current)
-    idReleaseTimerRef.current = window.setTimeout(() => setIdReleasing(false), 820)
+
+    const node = event.currentTarget
+    try { if (node.hasPointerCapture?.(event.pointerId)) node.releasePointerCapture?.(event.pointerId) } catch { /* no active pointer to release */ }
+
+    window.requestAnimationFrame(() => {
+      setIdReleasing(true)
+      idReleaseTimerRef.current = window.setTimeout(() => setIdReleasing(false), 980)
+    })
   }
 
   return (
@@ -397,7 +441,8 @@ function MechanicSection() {
         {profile ? <>
           <div className='mech-bio-grid'>
             <div
-              className={`mech-photo-stack mech-id-card ${idDragging ? 'is-dragging' : ''} ${idReleasing ? 'is-releasing' : ''} ${idDetached ? 'is-detached' : ''}`}
+              ref={idCardRef}
+              className={`mech-photo-stack mech-id-card ${idDragging ? 'is-dragging' : ''} ${idReleasing ? 'is-releasing' : ''} ${idDetached ? 'is-detached' : ''} ${idScrollSwaying ? 'is-scroll-swaying' : ''}`}
               tabIndex={0}
               role='group'
               aria-roledescription='draggable mechanic ID'
@@ -414,7 +459,7 @@ function MechanicSection() {
               onPointerUp={onIdPointerUp}
               onPointerCancel={onIdPointerUp}
             >
-              <span className='mech-id-lanyard' aria-hidden='true' />
+              <span className='mech-id-lanyard mech-id-string' aria-hidden='true' />
               <span className='mech-id-punch' aria-hidden='true' />
               <span className='mech-id-brand'><span className='mech-id-emblem' aria-hidden='true'><WrenchIcon /></span>Spokes</span>
               <span className='mech-id-photo-frame'>

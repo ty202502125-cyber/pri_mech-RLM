@@ -1701,32 +1701,166 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
 .mech-id-card.is-dragging .mech-id-lanyard { animation: none; }
 .mech-id-card.is-releasing {
   z-index: 5;
-  animation: mech-id-release 820ms cubic-bezier(.22, 1, .36, 1) both;
+  animation: mech-id-release 980ms cubic-bezier(.18, 1.32, .32, 1) both;
 }
-.mech-id-card.is-detached .mech-id-lanyard {
-  animation: none;
-  opacity: 0;
+.mech-id-card.is-detached .mech-id-lanyard,
+.mech-id-card.is-detached .mech-id-string {
+  opacity: 1;
   pointer-events: none;
 }
-.mech-id-card.is-detached .mech-id-lanyard::before,
-.mech-id-card.is-detached .mech-id-lanyard::after { opacity: 0; }
+.mech-id-card.is-detached:not(.is-dragging):not(.is-releasing) {
+  animation-name: mech-id-sway;
+  animation-duration: 3.8s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+.mech-id-card .mech-id-string { pointer-events: none; }
 .mech-id-card.is-releasing .mech-id-photo,
 .mech-id-card.is-dragging .mech-id-photo { transform: none; filter: none; transition: none; }
 @keyframes mech-id-release {
   0% {
     transform: translate(var(--id-release-x, 0px), var(--id-release-y, 0px)) rotate(3deg);
   }
-  34% {
-    transform: translate(var(--id-release-x, 0px), calc(var(--id-release-y, 0px) + 30px)) rotate(-7deg);
+  18% {
+    transform: translate(var(--id-release-x, 0px), calc(var(--id-release-y, 0px) + 34px)) rotate(-8deg);
   }
-  68% {
-    transform: translate(var(--id-release-x, 0px), calc(var(--id-release-y, 0px) + 18px)) rotate(3deg);
+  42% {
+    transform: translate(calc(var(--id-release-x, 0px) * .42), calc(var(--id-release-y, 0px) * .42 - 9px)) rotate(3deg);
+  }
+  64% {
+    transform: translateY(-8px) rotate(1.8deg);
+  }
+  82% {
+    transform: translateY(3px) rotate(-2.4deg);
   }
   100% {
-    transform: translate(0, 0) rotate(-1deg);
+    transform: translateY(0) rotate(-1.8deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .mech-id-card.is-releasing { animation: none; }
+}
+
+/* ── Final swaying ID card, appended last ─────────────────────── */
+@keyframes mech-id-sway {
+  0%, 100% { transform: translateY(0) rotate(-1.8deg); }
+  25% { transform: translateY(-5px) rotate(-.8deg); }
+  50% { transform: translateY(-10px) rotate(2.2deg); }
+  75% { transform: translateY(-4px) rotate(1deg); }
+}
+.mech-id-card:not(.is-dragging):not(.is-releasing) {
+  animation-name: mech-id-sway;
+  animation-duration: 3.8s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-play-state: running;
+}
+.mech-id-card.is-releasing { animation: mech-id-release 980ms cubic-bezier(.18, 1.32, .32, 1) both; }
+.mech-id-card .mech-id-photo { transition: none; transform: none; filter: none; }
+@media (prefers-reduced-motion: reduce) {
+  .mech-id-card:not(.is-dragging):not(.is-releasing),
+  .mech-id-card.is-releasing { animation: none; }
+}
+
+/* ── Final smooth responsive hanging ID, appended last ─────── */
+.mech-id-card {
+  max-width: min(322px, 100%);
+  transform-origin: 50% 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform;
+}
+.mech-id-card.is-dragging,
+.mech-id-card.is-releasing { will-change: transform; }
+.mech-id-card:not(.is-dragging):not(.is-releasing) {
+  animation-name: mech-id-sway;
+  animation-duration: 4.2s;
+  animation-timing-function: cubic-bezier(.45, .05, .55, .95);
+  animation-iteration-count: infinite;
+  animation-play-state: running;
+}
+@keyframes mech-id-sway {
+  0%, 100% { transform: translateY(0) rotate(-1.8deg); }
+  25% { transform: translateY(-5px) rotate(-.7deg); }
+  50% { transform: translateY(-11px) rotate(2deg); }
+  75% { transform: translateY(-4px) rotate(.9deg); }
+}
+@media (max-width: 640px) {
+  .mech-id-card { max-width: min(300px, 100%); }
+}
+@media (max-width: 420px) {
+  .mech-id-card { padding-inline: 14px; }
+}
+@media (pointer: coarse) {
+  .mech-id-card { touch-action: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mech-id-card,
+  .mech-id-card.is-dragging,
+  .mech-id-card.is-releasing,
+  .mech-id-card:not(.is-dragging):not(.is-releasing) { animation: none; transition: none; }
+}
+
+/* ── Final always-running realtime hanging sway ─────────────── */
+.mech-id-card {
+  transform-origin: 50% 0;
+  animation-play-state: running;
+}
+.mech-id-card:not(.is-dragging):not(.is-releasing) {
+  animation-name: mech-id-sway;
+  animation-duration: 3.6s;
+  animation-timing-function: cubic-bezier(.45, .05, .55, .95);
+  animation-iteration-count: infinite;
+  animation-play-state: running;
+}
+@keyframes mech-id-sway {
+  0%, 100% { transform: translateY(0) rotate(-1.8deg); }
+  12% { transform: translateY(-2px) rotate(-1.2deg); }
+  25% { transform: translateY(-5px) rotate(-.65deg); }
+  50% { transform: translateY(-12px) rotate(2.15deg); }
+  62% { transform: translateY(-9px) rotate(1.75deg); }
+  75% { transform: translateY(-4px) rotate(.85deg); }
+  88% { transform: translateY(-1px) rotate(-1.35deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mech-id-card { animation: none; }
+  .mech-id-card:not(.is-dragging):not(.is-releasing) { animation: none; }
+}
+
+/* ── Scroll-triggered extra sway, appended last ─────────────── */
+.mech-id-card.is-scroll-swaying:not(.is-dragging):not(.is-releasing) {
+  animation-name: mech-id-scroll-sway;
+  animation-duration: 1.12s;
+  animation-timing-function: cubic-bezier(.45, .05, .55, .95);
+  animation-iteration-count: infinite;
+  animation-play-state: running;
+}
+@keyframes mech-id-scroll-sway {
+  0%, 100% { transform: translateY(0) rotate(-1.8deg); }
+  24% { transform: translateY(-4px) rotate(-1.15deg); }
+  50% { transform: translateY(-14px) rotate(2.55deg); }
+  76% { transform: translateY(-5px) rotate(1.15deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mech-id-card.is-scroll-swaying { animation: none; }
+}
+
+/* Final scroll response wins over detached/base sway selectors. */
+.mech-id-card.is-scroll-swaying:not(.is-dragging):not(.is-releasing) {
+  animation-name: mech-id-scroll-sway !important;
+  animation-duration: 1.2s !important;
+  animation-timing-function: cubic-bezier(.45, .05, .55, .95) !important;
+  animation-iteration-count: infinite !important;
+  animation-play-state: running !important;
+  transform-origin: 50% 0 !important;
+}
+@keyframes mech-id-scroll-sway {
+  0%, 100% { transform: translateY(0) rotate(-1.8deg); }
+  22% { transform: translateY(-6px) rotate(-1.35deg); }
+  50% { transform: translateY(-22px) rotate(3.8deg); }
+  78% { transform: translateY(-7px) rotate(1.45deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mech-id-card.is-scroll-swaying:not(.is-dragging):not(.is-releasing) { animation: none !important; }
 }
 
