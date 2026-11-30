@@ -105,24 +105,27 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
 .col, .hdr-inner, .hero-inner, .mech-col, .testi-col, .cta-col, .ftr-inner, .page-banner-col, .page-body:not(.col-narrow) { width: min(1200px, calc(100% - 48px)); margin-inline: auto; }
 .col-narrow { width: min(760px, calc(100% - 48px)); margin-inline: auto; }
 
-.eyebrow { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-2); }
-.eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; opacity: .7; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--accent-2); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 20px; border-radius: 12px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.03); color: var(--ink); font-size: 14px; font-weight: 650; letter-spacing: .01em; text-decoration: none; white-space: nowrap; transition: transform .25s var(--ease), background .25s, border-color .25s, box-shadow .25s, color .25s; position: relative; overflow: hidden; }
 .btn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,.12) 50%, transparent 70%); transform: translateX(-140%); transition: transform .7s var(--ease); }
-.btn:hover:not(:disabled)::after { transform: translateX(140%); }
-.btn:hover:not(:disabled) { transform: translateY(-2px); border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.07); box-shadow: 0 12px 30px rgba(0,0,0,.25); }
 [data-theme="light"] .btn { background: rgba(255,255,255,.8); }
-[data-theme="light"] .btn:hover:not(:disabled) { background: #fff; box-shadow: 0 12px 30px rgba(20,22,27,.08); border-color: rgba(20,22,27,.2); }
 .btn:active:not(:disabled) { transform: translateY(0); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn-primary { background: #f5f7fb; color: #0a0a0c; border-color: #f5f7fb; box-shadow: 0 10px 30px rgba(255,255,255,.08); }
-.btn-primary:hover:not(:disabled) { background: #fff; border-color: #fff; box-shadow: 0 16px 40px rgba(255,255,255,.12); }
 [data-theme="light"] .btn-primary { background: #14161b; color: #fff; border-color: #14161b; }
-[data-theme="light"] .btn-primary:hover:not(:disabled) { background: #000; }
 .btn-outline { background: transparent; }
 .btn-ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
-.btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,.05); color: var(--ink); }
+
+/* Hover motion only for hover-capable, fine-pointer devices */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled)::after { transform: translateX(140%); }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.07); box-shadow: 0 12px 30px rgba(0,0,0,.25); }
+  [data-theme="light"] .btn:hover:not(:disabled) { background: #fff; box-shadow: 0 12px 30px rgba(20,22,27,.08); border-color: rgba(20,22,27,.2); }
+  .btn-primary:hover:not(:disabled) { background: #fff; border-color: #fff; box-shadow: 0 16px 40px rgba(255,255,255,.12); }
+  [data-theme="light"] .btn-primary:hover:not(:disabled) { background: #000; }
+  .btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,.05); color: var(--ink); }
+}
 .btn-danger { color: var(--danger); border-color: rgba(255,143,158,.3); background: rgba(255,143,158,.06); }
 .btn-sm { min-height: 40px; padding: 0 14px; font-size: 13px; border-radius: 10px; }
 .btn-lg { min-height: 54px; padding: 0 28px; font-size: 15px; }
@@ -229,7 +232,7 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
 .mech-bio-text { font-size: 16px; line-height: 1.8; color: var(--ink-2); margin-bottom: 28px; max-width: 60ch; }
 .mech-highlights { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
 .mech-hl { padding: 18px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid var(--line); transition: transform .3s var(--ease), border-color .3s; }
-.mech-hl:hover { transform: translateY(-3px); border-color: rgba(154,230,255,.18); }
+/* hover handled in motion layer, gated for hover-capable devices */
 .mech-hl-icon { font-size: 20px; display: block; margin-bottom: 10px; }
 .mech-hl-val { display: block; font-family: var(--serif); font-size: 1.35rem; font-weight: 650; line-height: 1.1; }
 .mech-hl-lbl { display: block; font-size: 12px; color: var(--ink-3); margin-top: 4px; line-height: 1.4; }
@@ -1206,7 +1209,7 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
 .auth-forgot { margin: 8px 0 0; text-align: center; font-size: 13.5px; font-weight: 500; color: var(--ink-2); }
 .auth-forgot a { font-weight: 600; }
 .auth-switch a { font-weight: 600; text-decoration-thickness: 1px; }
-.auth-form-side > .eyebrow, .auth-side > .eyebrow { letter-spacing: .08em; text-transform: uppercase; font-size: 12px; font-weight: 700; }
+.auth-form-side > .eyebrow, .auth-side > .eyebrow { font-size: 12px; font-weight: 700; }
 
 /* ── Hanging mechanic ID + no picture transition, appended last ─── */
 .mech-id-card {
@@ -1862,5 +1865,1060 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
 }
 @media (prefers-reduced-motion: reduce) {
   .mech-id-card.is-scroll-swaying:not(.is-dragging):not(.is-releasing) { animation: none !important; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   MOTION LAYER v2 — restrained, orchestrated, reduced-motion safe.
+   One orchestrated hero moment + page transitions + interaction
+   feedback. Transform/opacity only. Strong custom easings.
+   No scattered decoration; every effect has a named purpose.
+   ════════════════════════════════════════════════════════════ */
+:root {
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-press: 120ms;
+  --dur-ui: 200ms;
+  --dur-modal: 320ms;
+  --dur-page: 420ms;
+}
+
+/* PAGE TRANSITIONS — spatial continuity between routes (ease-out, no ease-in) */
+.route-stage { animation: route-in var(--dur-page) var(--ease-out-strong) both; }
+@keyframes route-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* HERO — the one orchestrated entrance moment (30–80ms stagger) */
+.hero-copy > * { animation: hero-rise .72s var(--ease-out-strong) both; }
+.hero-copy > :nth-child(1) { animation-delay: 40ms; }
+.hero-copy > :nth-child(2) { animation-delay: 110ms; }
+.hero-copy > :nth-child(3) { animation-delay: 180ms; }
+.hero-copy > :nth-child(4) { animation-delay: 250ms; }
+.hero-copy > :nth-child(5) { animation-delay: 320ms; }
+.hero-art { animation: hero-rise .9s var(--ease-out-strong) both; animation-delay: 180ms; }
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* SCROLL REVEALS — existing system retuned: quieter, stronger curve */
+.reveal { transition-duration: .55s; transition-timing-function: var(--ease-out-strong); transform: translateY(12px); }
+.reveal.is-visible { transform: translateY(0); }
+
+/* BUTTONS — snappy press feedback (100–160ms), named props, hover gated */
+.btn { transition-duration: .16s; transition-timing-function: var(--ease-out-strong); }
+.btn:active:not(:disabled) { transform: scale(.97); transition-duration: var(--dur-press); }
+.btn::after { transition-duration: .5s; transition-timing-function: var(--ease-in-out-strong); }
+
+/* ADMIN TABS — sliding indicator (Feedback + Spatial consistency) */
+.tabs { position: relative; }
+.tab-indicator {
+  position: absolute; left: 0; bottom: 0; height: 3px; width: 1px;
+  background: var(--accent-2); border-radius: 999px; pointer-events: none;
+  transform-origin: left center;
+  transition: transform .34s var(--ease-in-out-strong), width .34s var(--ease-in-out-strong), opacity .2s ease;
+}
+
+/* MODALS — enter/exit symmetric (200–500ms band; centered, not trigger-anchored) */
+.modal-backdrop { animation: backdrop-in .22s ease both; }
+.modal-backdrop.is-closing { animation: backdrop-out .18s ease both; }
+.modal { animation: modal-in var(--dur-modal) var(--ease-out-strong) both; }
+.modal-backdrop.is-closing .modal { animation: modal-out .18s var(--ease-in-out-strong) both; }
+@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes modal-out { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(8px) scale(.97); } }
+
+/* STAR RATING — hover preview + selection pop (Feedback + Delight, occasional) */
+.review-rating button { transition: transform .14s var(--ease-out-strong), background .14s ease, color .14s ease; transform-origin: center; }
+.review-rating button.selected { animation: star-pop .32s var(--ease-out-strong); }
+.review-rating button.preview { background: var(--accent-soft); color: var(--ink); }
+@keyframes star-pop { 0% { transform: scale(.82); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@media (hover: hover) and (pointer: fine) {
+  .review-rating button:hover { transform: translateY(-3px) scale(1.12); }
+}
+
+/* CARDS — quiet hover lift only on hover-capable devices */
+@media (hover: hover) and (pointer: fine) {
+  .process-card, .svc-card, .booking-card, .stat-card { transition-timing-function: var(--ease-out-strong); }
+}
+
+/* KEYBOARD FOCUS — never animate focus ring away; ensure visible */
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+/* REDUCED MOTION — gentler, not broken: keep opacity cues, drop movement */
+@media (prefers-reduced-motion: reduce) {
+  .route-stage,
+  .hero-copy > *, .hero-art,
+  .modal-backdrop, .modal-backdrop.is-closing, .modal, .modal-backdrop.is-closing .modal,
+  .review-rating button.selected { animation: none !important; }
+  .hero-copy > *, .hero-art { opacity: 1 !important; transform: none !important; }
+  .tab-indicator, .review-rating button, .btn { transition-duration: .01ms !important; }
+  .btn:active:not(:disabled), .review-rating button:hover { transform: none !important; }
+  .route-stage { transform: none !important; opacity: 1 !important; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   CARD SYSTEM v2 — workshop-made, not the SaaS rounded-card kit.
+   Breaks identical-box uniformity WITHOUT restructuring markup:
+   hairline + inset ring, asymmetric "order slip" corner, accent
+   tick, intentional hover/focus, named props only (no transition:all),
+   strong curve, hover-gated, reduced-motion safe. No transform on
+   elements containing fixed lightbox/modal children.
+   ════════════════════════════════════════════════════════════ */
+.svc-card, .process-card, .booking-card, .stat-card {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--radius-sm, 12px) var(--radius-sm, 12px) var(--radius-sm, 12px) 4px; /* asymmetric corner */
+  border: 1px solid var(--line);
+  background: var(--surface, var(--bg-elev, #0d0d10));
+  box-shadow: none; /* kill identical soft drop shadow; use hairline + inset ring instead */
+  transition:
+    border-color .25s var(--ease-out-strong, ease),
+    background .25s var(--ease-out-strong, ease),
+    box-shadow .25s var(--ease-out-strong, ease);
+}
+
+/* inset hairline ring — distinctive without another border
+   (svc-card excluded: it already uses ::before for its top accent rule) */
+.process-card::before, .booking-card::before, .stat-card::before {
+  content: ""; position: absolute; inset: 6px; z-index: -1; pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  border-radius: inherit; opacity: .0;
+  transition: opacity .25s var(--ease-out-strong, ease);
+}
+
+/* small accent tick, top-right — like a punched workshop order slip */
+.svc-card::after, .process-card::after {
+  content: ""; position: absolute; top: 11px; right: 11px; width: 12px; height: 12px;
+  border-top: 1.5px solid var(--accent-2); border-right: 1.5px solid var(--accent-2);
+  border-radius: 1px; opacity: 0; transform: translate(-3px, 3px);
+  transition: opacity .22s var(--ease-out-strong, ease), transform .22s var(--ease-out-strong, ease);
+  pointer-events: none;
+}
+
+/* keyboard focus always visible; never rely on hover */
+.svc-card:focus-visible, .process-card:focus-visible, .booking-card:focus-visible, .stat-card:focus-visible {
+  outline: 2px solid var(--focus, var(--accent-2)); outline-offset: 3px;
+}
+
+/* hover only where hover exists; intentional, no layout shift, no transform on lightbox hosts */
+@media (hover: hover) and (pointer: fine) {
+  .svc-card:hover, .process-card:hover, .booking-card:hover, .stat-card:hover {
+    border-color: var(--line-strong, var(--accent-2));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-2) 22%, transparent);
+  }
+  .svc-card:hover::before, .process-card:hover::before, .booking-card:hover::before, .stat-card:hover::before { opacity: 1; }
+  .process-card:hover::before, .booking-card:hover::before, .stat-card:hover::before { opacity: 1; }
+  .svc-card:hover::after, .process-card:hover::after { opacity: 1; transform: translate(0, 0); }
+}
+
+/* break identical-ness: quiet rhythm variation, no new structure */
+.process-card:nth-child(2) { border-radius: 4px var(--radius-sm, 12px) var(--radius-sm, 12px) var(--radius-sm, 12px); }
+.process-card:nth-child(3) { border-radius: var(--radius-sm, 12px) 4px var(--radius-sm, 12px) var(--radius-sm, 12px); }
+
+/* reduced motion: keep color/opacity feedback, drop movement */
+@media (prefers-reduced-motion: reduce) {
+  .svc-card, .process-card, .booking-card, .stat-card,
+  .svc-card::before, .process-card::before, .booking-card::before, .stat-card::before,
+  .svc-card::after, .process-card::after { transition-duration: .01ms !important; }
+  .svc-card::after, .process-card::after { transform: none !important; }
+  .svc-card::after, .process-card::after { opacity: 0 !important; } /* drop decorative motion-only tick */
+}
+
+/* ── Mechanic highlights — workshop readout strip, not identical SaaS cards ──
+   Unified hairline-ruled panel; quiet cells; accent reveals on hover;
+   tracked-all-caps removed. Transform/opacity-safe, hover-gated, motion-safe. */
+.mech-highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(172px, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 12px);
+  overflow: hidden;
+}
+.mech-hl {
+  padding: 22px 20px;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-elev, var(--surface));
+  transition: background .25s var(--ease-out-strong, ease);
+}
+.mech-hl-icon {
+  color: var(--accent-2);
+  font-size: 19px;
+  line-height: 1;
+  margin-bottom: 12px;
+  transition: transform .25s var(--ease-out-strong, ease), color .25s ease;
+}
+.mech-hl-val {
+  font-size: 1.5rem;
+  letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  transition: color .25s ease;
+  overflow-wrap: break-word;
+}
+.mech-hl-sub {
+  font-family: var(--font, inherit);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink-3);
+  margin-top: 5px;
+  line-height: 1.45;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mech-hl:hover { background: var(--surface, var(--bg-elev)); }
+  .mech-hl:hover .mech-hl-icon { color: var(--ink); }
+  .mech-hl:hover .mech-hl-val { color: var(--accent-2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mech-hl, .mech-hl-icon, .mech-hl-val { transition-duration: .01ms !important; }
+  .mech-hl:hover .mech-hl-icon { transform: none !important; }
+}
+
+/* ── Mechanic highlights v3 — NOT a grid: full-width ledger band,
+   hairline-ruled rows, first credential promoted (make it highlight). ── */
+.mech-highlights {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  margin-top: 8px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  overflow: visible;
+}
+.mech-hl {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+.mech-hl-icon {
+  flex: none;
+  width: 42px; height: 42px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--accent-2);
+  font-size: 19px;
+}
+.mech-hl-body { min-width: 0; }
+.mech-hl-val { font-size: 1.4rem; line-height: 1.15; }
+.mech-hl-sub { margin-top: 3px; }
+
+/* First credential promoted — the highlight */
+.mech-hl:first-child {
+  padding-left: 16px;
+  border-left: 3px solid var(--accent-2);
+}
+.mech-hl:first-child .mech-hl-val { font-size: 1.8rem; letter-spacing: -.02em; }
+.mech-hl:first-child .mech-hl-icon {
+  background: var(--accent-2);
+  border-color: var(--accent-2);
+  color: var(--bg, #050505);
+}
+[data-theme="light"] .mech-hl:first-child .mech-hl-icon { color: #fff; }
+
+/* wide screens: band stretches full width, hairlines stay horizontal; no grid */
+@media (hover: hover) and (pointer: fine) {
+  .mech-hl:hover { background: var(--surface); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mech-hl { transition-duration: .01ms !important; }
+}
+
+/* ═══ Skills & specialties — NOT a card grid: scroll-snap carousel + hairline ═══
+   No transform on `.mech-exp-card` / `.mech-exp-track`: PortfolioImage renders a
+   fixed fullscreen lightbox inside each card; native scrolling keeps it safe.
+   Anti-slop: no per-card shadow, no boxed SaaS kit, no tracked-caps, no scattered
+   fade-up; motion is one carousel (native scroll + gentle auto-advance). ═══ */
+.mech-skills-carousel { position: relative; }
+
+/* kill boxed-card slop + scattered fade-up + hover-lift (lightbox!) */
+.mech-expertise-grid.mech-exp-track {
+  display: flex;
+  grid-template-columns: none;
+  gap: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding: 4px 4px 14px;
+  margin: 0 -4px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.mech-exp-track::-webkit-scrollbar { height: 8px; }
+.mech-exp-track::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+.mech-exp-track:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+
+.mech-exp-track > .mech-exp-card {
+  flex: 0 0 clamp(260px, 78%, 380px);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  /* undo slop kit */
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 4px 0 0;
+  margin: 0;
+  border-top: 1px solid var(--line);
+  /* kill scattered entrance + hover transform (breaks fixed lightbox) */
+  animation: none !important;
+  transition: border-color .25s var(--ease-out-strong, ease), opacity .25s ease;
+  opacity: 1;
+}
+.mech-exp-track > .mech-exp-card:hover { border-top-color: var(--accent-2); }
+.mech-exp-track > .mech-exp-card,
+.mech-exp-track > .mech-exp-card:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* quieter typography — no uppercase, no black chip, no uniform bold */
+.mech-exp-track .mech-exp-index {
+  display: inline-block; margin: 8px 0 6px; padding: 0;
+  background: transparent; color: var(--ink-3);
+  font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+.mech-exp-track .mech-exp-area {
+  display: block; margin: 0 0 8px; font-size: 19px; font-weight: 700;
+  letter-spacing: -.01em; text-transform: none; line-height: 1.25; color: var(--ink);
+  overflow-wrap: break-word;
+}
+.mech-exp-track .mech-exp-detail { margin: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.55; }
+.mech-exp-track .expertise-photo { width: 100%; margin: 0 0 10px; border-radius: var(--radius-sm, 12px); }
+
+/* header count — quiet, not a bordered chip */
+.mech-skills-heading span {
+  background: transparent; border: 0; padding: 0; box-shadow: none;
+  font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--ink-3);
+}
+
+/* prev/next controls — feedback + keyboard, transform only */
+.mech-skills-controls { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+.mech-skills-nav {
+  width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font-size: 22px; line-height: 1; cursor: pointer;
+  transition: background .16s var(--ease-out-strong, ease), border-color .16s ease, transform .12s var(--ease-out-strong, ease), color .16s ease;
+}
+.mech-skills-nav:active { transform: scale(.95); }
+.mech-skills-nav:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .mech-skills-nav:hover { border-color: var(--accent-2); color: var(--accent-2); background: var(--surface-solid, var(--surface)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mech-exp-track { scroll-behavior: auto !important; }
+  .mech-exp-track > .mech-exp-card, .mech-skills-nav { transition-duration: .01ms !important; }
+  .mech-skills-nav:active { transform: none !important; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   SKILLS & SPECIALTIES — "SpecialtyShowcase". Own namespace; no
+   legacy `.mech-exp-*`/`.mech-skills-*` collisions. Lightbox-safe:
+   NO transform/animation-transform on `.specialty-card` or track;
+   entrance motion on `.specialty-card-body` only. Hairline, not boxed kit.
+   ════════════════════════════════════════════════════════════ */
+
+/* Header — clean two-column grid; count + controls grouped right, aligned */
+.specialty-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 16px; margin-bottom: 20px; }
+.specialty-head-text .mech-block-h { display: block; }
+.specialty-head-text p { margin: 6px 0 0; color: var(--ink-3); font-size: 14px; }
+.specialty-head-side { display: flex; align-items: center; justify-content: flex-end; gap: 14px; flex-wrap: wrap; }
+.specialty-count {
+  font-variant-numeric: tabular-nums; font-size: 12.5px; font-weight: 600;
+  letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+  padding-left: 14px; border-left: 1px solid var(--line);
+}
+.specialty-controls { display: flex; gap: 8px; }
+.specialty-nav {
+  width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font-size: 22px; line-height: 1; cursor: pointer;
+  transition: background .16s var(--ease-out-strong, ease), border-color .16s ease, color .16s ease, transform .12s var(--ease-out-strong, ease);
+}
+.specialty-nav:active { transform: scale(.95); }
+.specialty-nav:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+/* Viewport + native scroll-snap track (scrollable, keyboard, no transform) */
+.specialty-viewport { position: relative; }
+.specialty-track {
+  display: flex; gap: 16px;
+  overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; scroll-behavior: smooth; scroll-padding-inline: 4px;
+  padding: 4px 4px 14px; margin: 0 -4px;
+  scrollbar-width: thin; -webkit-overflow-scrolling: touch;
+  /* no transform on track (fixed lightbox safe) */
+}
+.specialty-track::-webkit-scrollbar { height: 8px; }
+.specialty-track::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+.specialty-track:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+/* Trailing spacer: lets the final card snap to the start edge instead of
+   being pinned at max scroll, so it can be selected/counted like every other. */
+.specialty-track::after {
+  content: ""; flex: 0 0 calc(100% - clamp(260px, 78%, 380px) - 16px);
+  scroll-snap-align: none;
+}
+
+/* Card — hairline, honest, NO transform/animation-transform on card itself */
+.specialty-card {
+  flex: 0 0 clamp(260px, 78%, 380px); scroll-snap-align: start; scroll-snap-stop: always;
+  margin: 0; padding: 18px 0 0; border: 0; border-top: 1px solid var(--line);
+  border-radius: 0; background: transparent; box-shadow: none;
+  /* safe entrance: opacity only on card; lightbox inside stays fixed-safe */
+  animation: specialty-in .5s var(--ease-out-strong, ease) both;
+}
+.specialty-media { margin: 0 0 12px; }
+.specialty-media .expertise-photo { width: 100%; margin: 0; border-radius: var(--radius-sm, 12px); }
+.specialty-card-body { animation: specialty-rise .55s var(--ease-out-strong, ease) both; }
+.specialty-index {
+  display: inline-block; margin: 0 0 8px; padding: 0; background: transparent;
+  font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 600;
+  letter-spacing: .04em; color: var(--ink-3);
+}
+.specialty-area {
+  display: block; margin: 0 0 8px; font-size: 19px; font-weight: 700;
+  letter-spacing: -.01em; line-height: 1.25; color: var(--ink); overflow-wrap: break-word;
+}
+.specialty-detail { margin: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.55; }
+
+@keyframes specialty-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes specialty-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Dots — position indicator + control */
+.specialty-dots { display: flex; gap: 8px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
+.specialty-dot {
+  width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--line-strong, var(--line)); opacity: .5;
+  transition: opacity .2s ease, background .2s ease, transform .2s var(--ease-out-strong, ease);
+}
+.specialty-dot.is-active { opacity: 1; background: var(--accent-2); transform: scaleX(1.9); }
+.specialty-dot:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+/* Hover — gated, no transform on card */
+@media (hover: hover) and (pointer: fine) {
+  .specialty-nav:hover { border-color: var(--accent-2); color: var(--accent-2); background: var(--surface-solid, var(--surface)); }
+  .specialty-card:hover { border-top-color: var(--accent-2); }
+  .specialty-dot:not(.is-active):hover { opacity: .9; }
+}
+
+/* Reduced motion — gentler, not broken */
+@media (prefers-reduced-motion: reduce) {
+  .specialty-track { scroll-behavior: auto !important; }
+  .specialty-card, .specialty-card-body { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .specialty-nav, .specialty-dot { transition-duration: .01ms !important; }
+  .specialty-nav:active { transform: none !important; }
+  .specialty-dot.is-active { transform: none !important; }
+}
+
+/* Narrow screens — header stacks, cards take more width */
+@media (max-width: 560px) {
+  .specialty-head { grid-template-columns: 1fr; align-items: start; }
+  .specialty-head-side { justify-content: space-between; }
+  .specialty-card { flex-basis: clamp(240px, 86%, 340px); }
+  .specialty-track::after { flex-basis: calc(100% - clamp(240px, 86%, 340px) - 16px); }
+}
+
+/* Deck-draw: choosing a card lifts its face from the stack.
+   ONLY the text face animates — .specialty-media (which holds the fixed
+   ImageLightbox) and .specialty-card/.specialty-track stay transform-free. */
+.specialty-card.is-active .specialty-card-body {
+  animation: specialty-draw .5s var(--ease-out-strong) both;
+}
+@keyframes specialty-draw {
+  0%   { opacity: .6; transform: translateY(12px) rotate(-2deg) scale(.94); }
+  55%  { opacity: 1; transform: translateY(-4px) rotate(1deg) scale(1.02); }
+  100% { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .specialty-card.is-active .specialty-card-body { animation: none !important; transform: none !important; opacity: 1 !important; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   SKILLS & SPECIALTIES — v2: legible progress, selectable cards,
+   keyboard-first controls, and a fuller "draw from the deck" motion.
+   Still NO transform on .specialty-card/.specialty-track/.specialty-media.
+   ════════════════════════════════════════════════════════════ */
+
+/* Progress — scaleX only (no width animation), sits above the cards */
+.specialty-progress { height: 2px; margin: 0 0 16px; background: var(--line); overflow: hidden; }
+.specialty-progress-fill {
+  display: block; height: 100%; width: 100%; background: var(--accent-2);
+  transform-origin: left center;
+  transition: transform .4s var(--ease-out-strong);
+}
+
+/* Cards — pointer affordance + quiet active wash; never boxed/shadowed */
+.specialty-card { position: relative; cursor: pointer; transition: background .25s var(--ease-out-strong), border-top-color .25s ease; }
+.specialty-card.is-active { border-top-color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 7%, transparent); }
+.specialty-card.is-active .specialty-index { color: var(--accent-2); font-weight: 700; }
+
+/* Deck draw — a 3D pick from the stack. Only the text face moves. */
+.specialty-card-body { perspective: 700px; transform-origin: 50% 100%; }
+@keyframes specialty-draw {
+  0%   { opacity: .45; transform: translateY(14px) rotateX(-10deg) rotateZ(-2deg) scale(.93); }
+  55%  { opacity: 1; transform: translateY(-5px) rotateX(3deg) rotateZ(1deg) scale(1.02); }
+  100% { opacity: 1; transform: translateY(0) rotateX(0) rotateZ(0) scale(1); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .specialty-card:hover { background: color-mix(in srgb, var(--accent-2) 4%, transparent); }
+  .specialty-card.is-active:hover { background: color-mix(in srgb, var(--accent-2) 9%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .specialty-progress-fill { transition-duration: .01ms !important; }
+  .specialty-card { transition-duration: .01ms !important; }
+  .specialty-card-body { perspective: none !important; transform: none !important; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   SKILLS & SPECIALTIES — v3: 3D page turn / deck switch.
+   The outgoing face turns away, the incoming face arrives from the
+   opposite side, and a quiet backing card reads as the next card in
+   the stack. ALL 3D lives on .specialty-card-body (+ its ::after).
+   Never on .specialty-card / .specialty-track / .specialty-media,
+   because .specialty-media holds the fixed fullscreen ImageLightbox.
+   ════════════════════════════════════════════════════════════ */
+.specialty-card-body { position: relative; isolation: isolate; transform-style: preserve-3d; }
+
+.specialty-card.is-active .specialty-card-body.flip-next {
+  animation: specialty-turn-next .52s var(--ease-out-strong) both;
+}
+.specialty-card.is-active .specialty-card-body.flip-prev {
+  animation: specialty-turn-prev .52s var(--ease-out-strong) both;
+}
+.specialty-card .specialty-card-body.leave-next {
+  animation: specialty-leave-next .24s var(--ease-in-out-strong) both;
+}
+.specialty-card .specialty-card-body.leave-prev {
+  animation: specialty-leave-prev .24s var(--ease-in-out-strong) both;
+}
+
+@keyframes specialty-turn-next {
+  0%   { opacity: .25; transform: perspective(900px) rotateY(72deg) translateX(28px) scale(.9); }
+  55%  { opacity: 1; transform: perspective(900px) rotateY(-9deg) translateX(-4px) scale(1.02); }
+  100% { opacity: 1; transform: perspective(900px) rotateY(0) translateX(0) scale(1); }
+}
+@keyframes specialty-turn-prev {
+  0%   { opacity: .25; transform: perspective(900px) rotateY(-72deg) translateX(-28px) scale(.9); }
+  55%  { opacity: 1; transform: perspective(900px) rotateY(9deg) translateX(4px) scale(1.02); }
+  100% { opacity: 1; transform: perspective(900px) rotateY(0) translateX(0) scale(1); }
+}
+@keyframes specialty-leave-next {
+  from { opacity: 1; transform: perspective(900px) rotateY(0) translateX(0) scale(1); }
+  to   { opacity: 0; transform: perspective(900px) rotateY(-58deg) translateX(-20px) scale(.94); }
+}
+@keyframes specialty-leave-prev {
+  from { opacity: 1; transform: perspective(900px) rotateY(0) translateX(0) scale(1); }
+  to   { opacity: 0; transform: perspective(900px) rotateY(58deg) translateX(20px) scale(.94); }
+}
+
+/* The card waiting beneath the face — a deck edge, not a boxed card kit */
+.specialty-card.is-active .specialty-card-body::after {
+  content: ""; position: absolute; inset: -8px -10px -12px; z-index: -1;
+  border: 1px solid var(--line); border-radius: 14px;
+  background: var(--surface);
+  animation: specialty-back .52s var(--ease-out-strong) both;
+}
+@keyframes specialty-back {
+  0%   { opacity: 0; transform: perspective(900px) rotateY(38deg) translateX(18px) scale(.92); }
+  100% { opacity: .75; transform: perspective(900px) rotateY(0) translateX(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .specialty-card.is-active .specialty-card-body.flip-next,
+  .specialty-card.is-active .specialty-card-body.flip-prev,
+  .specialty-card .specialty-card-body.leave-next,
+  .specialty-card .specialty-card-body.leave-prev {
+    animation: none !important; transform: none !important; opacity: 1 !important;
+  }
+  .specialty-card.is-active .specialty-card-body::after { display: none; animation: none !important; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   SKILLS & SPECIALTIES — v4: a 3-second deck cycle the person
+   controls. The play/pause affordance is part of the control group,
+   never a floating widget; reduced-motion keeps it honest.
+   ════════════════════════════════════════════════════════════ */
+.specialty-auto { font-size: 15px; }
+.specialty-auto[aria-pressed="true"] { color: var(--ink-3); }
+@media (hover: hover) and (pointer: fine) {
+  .specialty-auto:hover { border-color: var(--accent-2); color: var(--accent-2); }
+  .specialty-auto[aria-pressed="true"]:hover { color: var(--ink); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .specialty-auto { opacity: .6; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   HOME — one clear primary action, one orchestrated tagline
+   reveal, and a restrained hero entrance. Type steps and spacing
+   follow the landing page system; no new background gradients.
+   ════════════════════════════════════════════════════════════ */
+:root { --ease-lp: cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Hero entrance — existing orchestration, now on the shared curve */
+.hero-copy > * { animation-duration: .6s; animation-timing-function: var(--ease-lp); }
+.hero-art { animation-duration: .7s; animation-timing-function: var(--ease-lp); }
+
+/* Above the fold: one primary button, one quiet text link */
+.hero-quiet-link {
+  color: var(--ink-2); font-size: 14px; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 4px;
+  text-decoration-color: var(--line-strong);
+  transition: color .3s var(--ease-lp), text-decoration-color .3s var(--ease-lp);
+}
+.hero-quiet-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .hero-quiet-link:hover { color: var(--ink); text-decoration-color: var(--accent-2); }
+}
+
+/* Tagline reveal section — flat, quiet, one reading-order moment */
+.tagline-section { padding: var(--s9) 0; }
+.tagline-text {
+  max-width: 680px; margin: 0;
+  font-family: var(--serif); font-size: 30px; line-height: 36px;
+  font-weight: 600; letter-spacing: -.01em; text-wrap: balance; color: var(--ink);
+}
+@media (min-width: 768px) {
+  .tagline-text { font-size: 48px; line-height: 48px; }
+}
+.tagline-word {
+  display: inline-block; opacity: .3; transform: translateY(10px);
+  transition: opacity .7s var(--ease-lp), transform .7s var(--ease-lp);
+}
+.tagline-word.is-on { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-quiet-link { transition-duration: .01ms !important; }
+  .tagline-word { opacity: 1 !important; transform: none !important; transition: none !important; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   MECHANIC CREDENTIALS v4 — workshop spec plate.
+   One flat plate: a promoted specification band over a compact
+   three-up readout rail. NOT a card grid, NOT boxed cells.
+   No transform on .mech-highlights / .mech-hl / .mech-hl-icon —
+   PortfolioImage's fixed lightbox lives inside .mech-hl-icon.
+   ════════════════════════════════════════════════════════════ */
+.mech-highlights {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0;
+  margin-top: 8px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 12px);
+  background: var(--bg-elev, var(--surface));
+  overflow: visible;
+}
+.mech-highlights > .mech-hl {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  padding: 20px 24px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  transition: background .3s var(--ease-lp, var(--ease-out-strong, ease));
+}
+
+/* Promoted first specification: a full-width band inside the plate */
+.mech-highlights > .mech-hl:first-child {
+  flex: 0 0 100%;
+  padding: 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface, var(--bg-elev));
+}
+
+/* The remaining three readouts share one rail, divided by hairlines */
+.mech-highlights > .mech-hl:not(:first-child) {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 18px 20px;
+}
+.mech-highlights > .mech-hl:nth-child(2) { padding-left: 24px; }
+.mech-highlights > .mech-hl:not(:first-child) + .mech-hl { border-left: 1px solid var(--line); }
+
+.mech-highlights > .mech-hl > .mech-hl-icon {
+  flex: none;
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent-2);
+  font-size: 18px;
+  line-height: 1;
+  overflow: visible;
+  transition: color .3s var(--ease-lp, ease);
+}
+.mech-highlights > .mech-hl:first-child > .mech-hl-icon {
+  width: 40px; height: 40px;
+  border-color: var(--accent-2);
+  background: var(--accent-2);
+  color: var(--bg, #050505);
+}
+[data-theme="light"] .mech-highlights > .mech-hl:first-child > .mech-hl-icon { color: #fff; }
+
+.mech-highlights > .mech-hl > .mech-hl-body { min-width: 0; }
+.mech-highlights > .mech-hl > .mech-hl-body > .mech-hl-val {
+  display: block;
+  font-family: var(--serif);
+  font-size: 24px; line-height: 32px;
+  font-weight: 600; letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+.mech-highlights > .mech-hl:first-child > .mech-hl-body > .mech-hl-val {
+  font-size: 36px; line-height: 40px; letter-spacing: -.02em;
+}
+.mech-highlights > .mech-hl > .mech-hl-body > .mech-hl-sub {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font);
+  font-size: 14px; line-height: 20px;
+  font-weight: 500; letter-spacing: 0; text-transform: none;
+  color: var(--ink-3);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mech-highlights > .mech-hl:hover { background: var(--surface); }
+  .mech-highlights > .mech-hl:hover > .mech-hl-icon { color: var(--ink); }
+  .mech-highlights > .mech-hl:first-child:hover > .mech-hl-icon { color: var(--bg, #050505); }
+  [data-theme="light"] .mech-highlights > .mech-hl:first-child:hover > .mech-hl-icon { color: #fff; }
+}
+.mech-highlights > .mech-hl:focus-within { background: var(--surface); }
+
+@media (max-width: 640px) {
+  .mech-highlights > .mech-hl:not(:first-child) {
+    flex: 0 0 100%;
+    padding: 18px 24px;
+  }
+  .mech-highlights > .mech-hl:not(:first-child) + .mech-hl {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .mech-highlights > .mech-hl:nth-child(2) { padding-left: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mech-highlights > .mech-hl,
+  .mech-highlights > .mech-hl > .mech-hl-icon { transition-duration: .01ms !important; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   SKILLS & SPECIALTIES — v6: Animate UI deck carousel.
+   Embla scale/visible gives the "deck of cards" feel; dots/counter
+   come from @animate-ui/react primitives. ImageLightbox is portaled,
+   so transforms on slides are safe. No card-grid slop.
+   ════════════════════════════════════════════════════════════ */
+.specialty-deck-shell {
+  position: relative;
+  width: min(100%, 58rem);
+  margin: 0 auto;
+  outline: none;
+}
+.specialty-deck-shell:focus-visible { outline: 2px solid var(--focus); outline-offset: 6px; border-radius: 16px; }
+
+.specialty-deck-viewport {
+  overflow: hidden;
+  padding: 24px 0 28px;
+}
+.specialty-deck-track {
+  display: flex;
+  align-items: stretch;
+  margin-left: -16px;
+  touch-action: pan-y pinch-zoom;
+}
+.specialty-deck-slide {
+  min-width: 0;
+  flex: 0 0 78%;
+  padding-left: 16px;
+}
+@media (min-width: 720px) { .specialty-deck-slide { flex-basis: 54%; } }
+@media (min-width: 1080px) { .specialty-deck-slide { flex-basis: 40%; } }
+
+/* Override old scroll-snap/hairline specialty-card rules for the deck */
+.specialty-deck .specialty-deck-card.specialty-card,
+.specialty-deck .specialty-card.specialty-deck-card {
+  flex: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 88%, transparent), var(--bg-elev, var(--surface)));
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .12);
+  overflow: hidden;
+  animation: none;
+  scroll-snap-align: unset;
+  scroll-snap-stop: unset;
+  cursor: default;
+  transition: border-color .3s var(--ease-lp, ease), background .3s var(--ease-lp, ease), box-shadow .3s var(--ease-lp, ease);
+}
+[data-theme="light"] .specialty-deck .specialty-deck-card.specialty-card {
+  box-shadow: 0 18px 48px rgba(20, 22, 27, .08);
+}
+.specialty-deck .specialty-deck-card.is-active {
+  border-color: color-mix(in srgb, var(--accent-2) 45%, var(--line));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-2) 7%, var(--surface)), var(--bg-elev, var(--surface)));
+}
+/* Kill old v3 backing-card pseudo and stale turn/draw animations */
+.specialty-deck .specialty-deck-card .specialty-card-body::after,
+.specialty-deck .specialty-deck-card.is-active .specialty-card-body::after { content: none !important; display: none !important; animation: none !important; }
+.specialty-deck .specialty-deck-card .specialty-card-body {
+  animation: none !important;
+  perspective: none !important;
+  transform: none !important;
+  transform-style: flat !important;
+  position: relative;
+  isolation: auto;
+}
+@media (hover: hover) and (pointer: fine) {
+  .specialty-deck .specialty-deck-card.specialty-card:hover {
+    border-top-color: color-mix(in srgb, var(--accent-2) 30%, var(--line));
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent-2) 4%, var(--surface)), var(--bg-elev, var(--surface)));
+  }
+  .specialty-deck .specialty-deck-card.is-active:hover {
+    border-top-color: color-mix(in srgb, var(--accent-2) 45%, var(--line));
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent-2) 9%, var(--surface)), var(--bg-elev, var(--surface)));
+  }
+}
+
+.specialty-deck .specialty-deck-card .specialty-media {
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+}
+.specialty-deck .specialty-deck-card .specialty-media .expertise-photo,
+.specialty-deck .specialty-deck-card .portfolio-image-frame {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin: 0;
+  border-radius: 0;
+}
+.specialty-deck .specialty-deck-card .specialty-card-body {
+  padding: 24px;
+}
+.specialty-deck .specialty-deck-card .specialty-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  font-variant-numeric: tabular-nums;
+}
+.specialty-deck .specialty-deck-card.is-active .specialty-index {
+  color: var(--accent-2);
+  border-color: color-mix(in srgb, var(--accent-2) 35%, var(--line));
+  background: color-mix(in srgb, var(--accent-2) 10%, transparent);
+}
+.specialty-deck .specialty-deck-card .specialty-area {
+  display: block;
+  margin: 0 0 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.1;
+  letter-spacing: -.025em;
+  font-weight: 700;
+  color: var(--ink);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  transition: color .3s var(--ease-lp, ease), border-color .3s var(--ease-lp, ease);
+}
+.specialty-deck .specialty-deck-card.is-active .specialty-area {
+  color: var(--accent-2);
+  border-bottom-color: color-mix(in srgb, var(--accent-2) 28%, var(--line));
+}
+.specialty-deck .specialty-deck-card .specialty-detail {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--ink-2);
+  max-width: 42ch;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+/* Animate UI dots/counter — restyle to site tokens */
+.specialty-deck-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.specialty-deck .specialty-animate-dots[data-slot="carousel-dots"] {
+  gap: 8px;
+}
+.specialty-deck .specialty-animate-dots [data-slot="carousel-dot"] {
+  width: 8px;
+  height: 8px;
+  background: var(--ink-3);
+  opacity: .35;
+  transition: opacity .25s var(--ease-lp, ease), transform .25s var(--ease-lp, ease);
+}
+.specialty-deck .specialty-animate-dots [data-slot="carousel-dot"]:hover { opacity: .7; }
+.specialty-deck .specialty-animate-dots [data-slot="carousel-dots-indicator"] {
+  height: 8px;
+  background: var(--accent-2);
+  border-radius: 999px;
+}
+.specialty-deck .specialty-animate-counter {
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keep controls polished */
+.specialty-deck .specialty-controls { gap: 8px; }
+.specialty-deck .specialty-nav { width: 42px; height: 42px; border-radius: 12px; }
+
+@media (max-width: 640px) {
+  .specialty-deck-shell { width: 100%; }
+  .specialty-deck-viewport { padding: 12px 0 20px; }
+  .specialty-deck-track { margin-left: -12px; }
+  .specialty-deck-slide { padding-left: 12px; }
+  .specialty-deck .specialty-deck-card .specialty-card-body { padding: 20px; }
+  .specialty-deck .specialty-deck-card .specialty-detail { max-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .specialty-deck .specialty-deck-card.specialty-card,
+  .specialty-deck .specialty-animate-dots [data-slot="carousel-dot"] { transition: none !important; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   MECHANIC HIGHLIGHTS v5 — clean system highlights, no icons.
+   One flat spec plate; first stat promoted; rest are equal support.
+   Backend-driven values (PublicContentController enriches live stats).
+   No transform on .mech-highlights / .mech-hl / children (lightbox-safe).
+   ════════════════════════════════════════════════════════════ */
+.mech-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin-top: 20px;
+  padding: 0;
+  background: var(--bg-elev, var(--surface));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 12px);
+  overflow: visible;
+}
+.mech-highlights > .mech-hl {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  padding: 20px 24px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none !important;
+  transition: background .25s var(--ease-out-strong, ease);
+}
+.mech-highlights > .mech-hl::before { content: none !important; }
+.mech-highlights > .mech-hl:first-child {
+  flex: 0 0 100%;
+  padding: 24px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--accent-2) 4%, var(--surface, var(--bg-elev)));
+}
+.mech-highlights > .mech-hl:not(:first-child) + .mech-hl { border-left: 1px solid var(--line); }
+.mech-highlights > .mech-hl-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  width: 100%;
+}
+/* kicker removed — highlights are value + label only */
+.mech-highlights > .mech-hl > .mech-hl-body > .mech-hl-val {
+  display: block;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(28px, 3vw, 34px);
+  line-height: 1.05;
+  letter-spacing: -.03em;
+  font-weight: 650;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+.mech-highlights > .mech-hl:first-child > .mech-hl-body > .mech-hl-val {
+  font-size: clamp(36px, 4.2vw, 48px);
+  line-height: 1;
+}
+.mech-highlights > .mech-hl > .mech-hl-body > .mech-hl-sub {
+  display: block;
+  margin-top: 8px;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--ink-3);
+  letter-spacing: 0;
+  text-transform: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mech-highlights > .mech-hl:hover {
+    background: color-mix(in srgb, var(--accent-2) 5%, var(--surface, var(--bg-elev)));
+  }
+  .mech-highlights > .mech-hl:hover .mech-hl-val { color: var(--accent-2); }
+}
+.mech-highlights > .mech-hl:focus-within {
+  background: color-mix(in srgb, var(--accent-2) 5%, var(--surface, var(--bg-elev)));
+}
+@media (max-width: 640px) {
+  .mech-highlights > .mech-hl:not(:first-child) {
+    flex: 0 0 100%;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .mech-highlights > .mech-hl:nth-child(2) { padding-left: 24px; }
+  .mech-highlights > .mech-hl > .mech-hl-body > .mech-hl-val { font-size: 32px; }
+  .mech-highlights > .mech-hl:first-child > .mech-hl-body > .mech-hl-val { font-size: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mech-highlights > .mech-hl,
+  .mech-highlights > .mech-hl .mech-hl-val { transition-duration: .01ms !important; }
 }
 

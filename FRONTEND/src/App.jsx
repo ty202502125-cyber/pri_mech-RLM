@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import api from './services/api'
 import RepairWorkspace from './components/RepairWorkspace'
+import useEmblaCarousel, { CarouselDots, CarouselCounter } from '@animate-ui/react/primitives/carousel'
 import mechanicPortrait from './assets/palluh.png'
 import './App.css'
 
@@ -303,7 +305,122 @@ function PortfolioImage({ src, alt, className = '', loading = 'lazy', fallbackLa
 
 function ImageLightbox({ src, alt, onClose }) {
   useEffect(() => { const close = e => e.key === 'Escape' && onClose(); window.addEventListener('keydown', close); return () => window.removeEventListener('keydown', close) }, [onClose])
-  return <div className="image-lightbox" role="dialog" aria-modal="true" aria-label={alt} onClick={onClose}><button type="button" className="image-lightbox-close" onClick={onClose} aria-label="Close image">×</button><img src={src} alt={alt} onClick={e => e.stopPropagation()} /></div>
+  return createPortal(
+    <div className="image-lightbox" role="dialog" aria-modal="true" aria-label={alt} onClick={onClose}>
+      <button type="button" className="image-lightbox-close" onClick={onClose} aria-label="Close image">×</button>
+      <img src={src} alt={alt} onClick={e => e.stopPropagation()} />
+    </div>,
+    document.body
+  )
+}
+
+/* Skills & specialties — deck-of-cards carousel.
+   Powered by @animate-ui/react/primitives/carousel (Embla) for the scale/visible
+   deck effect + dots/counter. ImageLightbox is portaled to body, so slide
+   transforms are safe. Auto-advances every 3s; pauses on hover/focus or user toggle. */
+function SkillsCarousel({ items }) {
+  const AUTO_TURN_MS = 3000
+  const [paused, setPaused] = useState(false)
+  const [userPaused, setUserPaused] = useState(false)
+  const [active, setActive] = useState(0)
+  const reducedRef = useRef(false)
+  const count = items.length
+  const canLoop = count > 3
+  const visible = count >= 3 ? 3 : 1
+  const scale = 0.82
+
+  const [carouselRef, api] = useEmblaCarousel({
+    loop: canLoop,
+    align: 'center',
+    containScroll: false,
+    scale,
+    visible,
+  }, [])
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    reducedRef.current = mq.matches
+    const onChange = event => { reducedRef.current = event.matches }
+    if (mq.addEventListener) mq.addEventListener('change', onChange)
+    return () => { if (mq.removeEventListener) mq.removeEventListener('change', onChange) }
+  }, [])
+
+  useEffect(() => {
+    if (!api) return
+    const onSelect = () => setActive(api.selectedScrollSnap())
+    onSelect()
+    api.on('select', onSelect)
+    api.on('reInit', onSelect)
+    return () => { api.off('select', onSelect); api.off('reInit', onSelect) }
+  }, [api])
+
+  useEffect(() => {
+    if (!api || count < 2) return
+    const id = setInterval(() => {
+      if (paused || userPaused) return
+      const instant = reducedRef.current
+      if (api.canScrollNext()) api.scrollNext(instant)
+      else api.scrollTo(0, instant)
+    }, AUTO_TURN_MS)
+    return () => clearInterval(id)
+  }, [api, paused, userPaused, count])
+
+  const onKeyDown = event => {
+    if (!api) return
+    if (event.key === 'ArrowRight') { event.preventDefault(); api.scrollNext() }
+    else if (event.key === 'ArrowLeft') { event.preventDefault(); api.scrollPrev() }
+    else if (event.key === 'Home') { event.preventDefault(); api.scrollTo(0) }
+    else if (event.key === 'End') { event.preventDefault(); api.scrollTo(count - 1) }
+  }
+
+  return (
+    <section className="mech-skills specialty-showcase specialty-deck"
+      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)} onBlurCapture={() => setPaused(false)}>
+      <header className="specialty-head">
+        <div className="specialty-head-text">
+          <span className="mech-block-h">Skills &amp; specialties</span>
+          <p>Workshop expertise and services.</p>
+        </div>
+        <div className="specialty-head-side">
+          <span className="specialty-count" aria-live="polite">{String(active + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}</span>
+          {count > 1 && (
+            <div className="specialty-controls" role="group" aria-label="Carousel controls">
+              <button type="button" className="specialty-nav specialty-auto" aria-label={userPaused ? 'Resume automatic rotation' : 'Pause automatic rotation'} aria-pressed={userPaused} title={userPaused ? 'Resume automatic rotation' : 'Pause automatic rotation'} onClick={() => setUserPaused(value => !value)}>{userPaused ? '▶' : '⏸'}</button>
+              <button type="button" className="specialty-nav" aria-label="Previous specialty" onClick={() => api?.scrollPrev()}>‹</button>
+              <button type="button" className="specialty-nav" aria-label="Next specialty" onClick={() => api?.scrollNext()}>›</button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <div className="specialty-deck-shell" data-slot="carousel" role="region" aria-roledescription="carousel" aria-label="Skills and specialties" tabIndex={0} onKeyDown={onKeyDown}>
+        <div className="specialty-deck-viewport" ref={carouselRef}>
+          <div className="specialty-deck-track">
+            {items.map((expertise, index) => (
+              <div key={`${expertise.area}-${index}`} className="specialty-deck-slide" role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${count}: ${expertise.area}`}>
+                <article className={'specialty-card specialty-deck-card' + (index === active ? ' is-active' : '')}>
+                  {expertise.image && <div className="specialty-media"><PortfolioImage className="expertise-photo" src={mediaUrl(expertise.image)} alt={expertise.area} /></div>}
+                  <div className="specialty-card-body">
+                    <span className="specialty-index">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="specialty-area">{expertise.area}</span>
+                    <p className="specialty-detail">{expertise.detail}</p>
+                  </div>
+                </article>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {count > 1 && (
+          <div className="specialty-deck-meta">
+            <CarouselDots className="specialty-animate-dots" />
+            <CarouselCounter className="specialty-animate-counter" format={(current, total) => <>{current} / {total}</>} />
+          </div>
+        )}
+      </div>
+    </section>
+  )
 }
 
 function MechanicSection() {
@@ -483,10 +600,21 @@ function MechanicSection() {
                 <div className={'mech-avail ' + (bookingEnabled === true ? 'is-open' : bookingEnabled === false ? 'is-paused' : 'is-checking')}><span className='mech-avail-dot' aria-hidden='true' /><span><strong>{bookingEnabled === true ? 'Accepting bookings' : bookingEnabled === false ? 'Bookings paused' : 'Checking availability'}</strong><small>{bookingEnabled === true ? 'New service requests are welcome' : bookingEnabled === false ? 'Please check back soon' : 'Availability updates automatically'}</small></span></div>
               </div>
               <p className='mech-bio-text'>{profile.bio}</p>
-              {jsonArray(profile.highlights).length > 0 && <div className='mech-highlights'>{jsonArray(profile.highlights).map((highlight, index) => <div className='mech-hl' key={`${highlight.val}-${index}`}><div className='mech-hl-icon'>{highlight.iconImage ? <PortfolioImage src={mediaUrl(highlight.iconImage)} alt={`${highlight.val} icon`} /> : '⚙'}</div><strong className='mech-hl-val'>{highlight.val}</strong><span className='mech-hl-sub'>{highlight.sub}</span></div>)}</div>}
+              {jsonArray(profile.highlights).length > 0 && (
+                <div className='mech-highlights' aria-label='Workshop highlights'>
+                  {jsonArray(profile.highlights).map((highlight, index) => (
+                    <div className='mech-hl' key={`${highlight.sub || highlight.val}-${index}`}>
+                      <div className='mech-hl-body'>
+                        <strong className='mech-hl-val'>{highlight.val}</strong>
+                        <span className='mech-hl-sub'>{highlight.sub}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
-          {jsonArray(profile.expertise).length > 0 && <section className='mech-skills'><div className='mech-skills-heading'><div><div className='mech-block-h'>Skills &amp; specialties</div><p>Workshop expertise and services.</p></div><span>{jsonArray(profile.expertise).length} specialties</span></div><div className='mech-expertise-grid'>{jsonArray(profile.expertise).map((expertise, index) => <article className='mech-exp-card' key={`${expertise.area}-${index}`}>{expertise.image && <PortfolioImage className='expertise-photo' src={mediaUrl(expertise.image)} alt={expertise.area} />}<span className='mech-exp-index'>0{index + 1}</span><span className='mech-exp-area'>{expertise.area}</span><p className='mech-exp-detail'>{expertise.detail}</p></article>)}</div></section>}
+          {jsonArray(profile.expertise).length > 0 && <SkillsCarousel items={jsonArray(profile.expertise)} />}
         </> : <div className='mech-profile-notice'>
           <div className={'mech-avail ' + (bookingEnabled === true ? 'is-open' : bookingEnabled === false ? 'is-paused' : 'is-checking')}><span className='mech-avail-dot' aria-hidden='true' /><span><strong>{bookingEnabled === true ? 'Accepting bookings' : bookingEnabled === false ? 'Bookings paused' : 'Checking availability'}</strong><small>{bookingEnabled === true ? 'New service requests are welcome' : bookingEnabled === false ? 'Please check back soon' : 'Availability updates automatically'}</small></span></div>
           <p>Mechanic profile details are not configured yet.</p>
@@ -514,7 +642,7 @@ function Testimonials() {
   return (
     <section className="testi-section">
       <div className="testi-col">
-        <div className="testi-hd"><div><span className="eyebrow">Feedback from completed repairs</span><h2 className="section-h2">Rider <mark>reviews.</mark></h2></div>
+        <div className="testi-hd"><div><span className="eyebrow">Feedback from completed repairs</span><h2 className="section-h2">Rider reviews.</h2></div>
           <div className="rating-block"><span className="rating-num">{Number(summary.count) ? average.toFixed(1) : "--"}</span><span className="rating-stars" aria-label={Number(summary.count) ? average.toFixed(1) + " out of 5 stars" : "No ratings yet"}>{Number(summary.count) ? String.fromCharCode(9733).repeat(Math.round(average)) : String.fromCharCode(9734).repeat(5)}</span><p className="rating-label">{Number(summary.count) ? summary.count + " verified reviews" : "No customer ratings yet"}</p></div>
         </div>
         {error && <p className="reviews-empty">{error}</p>}
@@ -540,6 +668,34 @@ function HeroServicePreview() {
   ))
 }
 
+/* One orchestrated scroll moment: words cross a trigger line and turn on in
+   reading order. Reduced motion shows the finished line immediately. */
+function TaglineReveal({ text }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const root = ref.current
+    if (!root) return
+    const words = Array.from(root.querySelectorAll('.tagline-word'))
+    if (!words.length) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      words.forEach(word => word.classList.add('is-on'))
+      return
+    }
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return
+        entry.target.classList.add('is-on')
+        observer.unobserve(entry.target)
+      })
+    }, { threshold: 0.5, rootMargin: '0px 0px -12% 0px' })
+    words.forEach(word => observer.observe(word))
+    return () => observer.disconnect()
+  }, [])
+  return <p className="tagline-text" ref={ref}>{text.split(' ').map((word, index) => (
+    <span key={`${word}-${index}`}><span className="tagline-word">{word}</span>{' '}</span>
+  ))}</p>
+}
+
 function Home() {
   return (
     <>
@@ -550,10 +706,10 @@ function Home() {
             <div className="hero-copy">
               <div className="hero-pill">
                 <span className="hero-pill-dot" aria-hidden="true" />
-                Independent bicycle workshop · {CITY}
+                Independent bicycle workshop in {CITY}
               </div>
               <h1 className="hero-h1">
-                Ride more.<br /><mark>Worry less.</mark>
+                Ride more.<br />Worry less.
               </h1>
               <p className="hero-sub">
                 Careful, honest bicycle service for {CITY} riders.
@@ -561,7 +717,7 @@ function Home() {
               </p>
               <div className="hero-actions">
                 <Link className="btn btn-primary btn-lg" to="/book">Book a service</Link>
-                <Link className="btn btn-outline btn-lg" to="/services">See what we do</Link>
+                <Link className="hero-quiet-link" to="/services">See what we do</Link>
               </div>
               <div className="hero-proof">
                 <span className="hero-proof-mark" aria-hidden="true">✓</span>
@@ -593,9 +749,16 @@ function Home() {
                 <span className="eyebrow">What we can help with</span>
                 <h2 className="section-h2">Services.</h2>
               </div>
-              <Link className="text-link" to="/services">View all services →</Link>
+              <Link className="text-link" to="/services">View all services</Link>
             </div>
             <ServiceList />
+          </div>
+        </section>
+
+        {/* Tagline reveal — one orchestrated moment in the argument */}
+        <section className="tagline-section">
+          <div className="col">
+            <TaglineReveal text="Your bicycle, carefully repaired, with a clear plan from first message to first ride back." />
           </div>
         </section>
 
@@ -633,7 +796,7 @@ function Home() {
               <span className="eyebrow">Ready when you are</span>
               <div className="cta-h2">Let's get your bike<br />feeling right.</div>
             </div>
-            <Link className="btn btn-ghost btn-lg" to="/book">Book a service →</Link>
+            <Link className="btn btn-ghost btn-lg" to="/book">Book a service</Link>
           </div>
         </section>
       </main>
@@ -1065,7 +1228,7 @@ function BookingPage({ user }) {
             {success && (
               <div className="msg msg-success" role="status">
                 {success}{' '}
-                <Link className="text-link" to="/account">View bookings →</Link>
+                <Link className="text-link" to="/account">View bookings</Link>
               </div>
             )}
             <div className="form-footer">
@@ -1161,6 +1324,7 @@ function ReviewForm({ booking, onSubmitted }) {
   const [anonymous, setAnonymous] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [hoverStar, setHoverStar] = useState(0)
   async function submit(event) {
     event.preventDefault(); setError(''); setBusy(true)
     try {
@@ -1171,7 +1335,7 @@ function ReviewForm({ booking, onSubmitted }) {
   }
   return <form className="customer-review-form" onSubmit={submit}>
     <div><strong>How was this repair?</strong><span className="review-eligibility">Share a rating and comment for this completed booking.</span></div>
-    <div className="review-rating" role="group" aria-label="Choose a star rating">{[1, 2, 3, 4, 5].map(star => <button key={star} type="button" className={star <= rating ? 'selected' : ''} aria-label={`${star} star${star === 1 ? '' : 's'}`} aria-pressed={rating === star} onClick={() => setRating(star)}>{String.fromCharCode(9733)}</button>)}</div>
+    <div className="review-rating" role="group" aria-label="Choose a star rating" onMouseLeave={() => setHoverStar(0)}>{[1, 2, 3, 4, 5].map(star => <button key={star} type="button" className={[star <= rating ? 'selected' : '', star <= hoverStar && star > rating ? 'preview' : ''].filter(Boolean).join(' ')} aria-label={`${star} star${star === 1 ? '' : 's'}`} aria-pressed={rating === star} onClick={() => setRating(star)} onMouseEnter={() => setHoverStar(star)} onFocus={() => setHoverStar(star)} onBlur={() => setHoverStar(0)}>{String.fromCharCode(9733)}</button>)}</div>
     <label className="field-label" htmlFor={`review-${booking.id}`}>Your comment<textarea id={`review-${booking.id}`} value={comment} onChange={event => setComment(event.target.value)} minLength={3} maxLength={1500} rows={3} required placeholder="Tell other riders about the repair you received." /></label>
     <label className="review-anonymous"><input type="checkbox" checked={anonymous} onChange={event => setAnonymous(event.target.checked)} /> Post this review anonymously</label>
     {error && <div className="msg msg-error" role="alert">{error}</div>}
@@ -1671,17 +1835,55 @@ const toLocalInput = value => {
 }
 
 function Modal({ title, onClose, wide, children }) {
+  // Presentation-layer exit: keep mounted briefly so it can animate out symmetrically.
+  const [closing, setClosing] = useState(false)
+  const closeTimer = useRef(null)
+  const onCloseRef = useRef(onClose)
+  useEffect(() => { onCloseRef.current = onClose }, [onClose])
+
+  const closingRef = useRef(false)
+  const requestClose = useCallback(() => {
+    if (closingRef.current) return
+    closingRef.current = true
+    setClosing(true)
+    clearTimeout(closeTimer.current)
+    closeTimer.current = setTimeout(() => onCloseRef.current(), 180)
+  }, [])
+
+  useEffect(() => () => clearTimeout(closeTimer.current), [])
+
+  // Focus management: move focus in, trap Tab, restore on unmount. Presentation-layer only.
+  const dialogRef = useRef(null)
+  const restoreFocusRef = useRef(null)
   useEffect(() => {
-    const onKey = event => { if (event.key === 'Escape') onClose() }
+    restoreFocusRef.current = document.activeElement
+    const dialog = dialogRef.current
+    const focusable = () => Array.from(dialog?.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') || []).filter(el => el.offsetParent !== null)
+    const first = focusable()[0]
+    ;(first || dialog)?.focus?.({ preventScroll: true })
+    const onKey = event => {
+      if (event.key === 'Escape') { requestClose(); return }
+      if (event.key !== 'Tab') return
+      const items = focusable()
+      if (items.length === 0) { event.preventDefault(); return }
+      const firstItem = items[0]
+      const lastItem = items[items.length - 1]
+      if (event.shiftKey && (document.activeElement === firstItem || !dialog.contains(document.activeElement))) { event.preventDefault(); lastItem.focus() }
+      else if (!event.shiftKey && document.activeElement === lastItem) { event.preventDefault(); firstItem.focus() }
+    }
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      restoreFocusRef.current?.focus?.({ preventScroll: true })
+    }
+  }, [requestClose])
+
   return (
-    <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
-      <div className={'modal' + (wide ? ' modal-wide' : '')} role="dialog" aria-modal="true" aria-label={title}>
+    <div className={'modal-backdrop' + (closing ? ' is-closing' : '')} onMouseDown={event => { if (event.target === event.currentTarget) requestClose() }}>
+      <div ref={dialogRef} tabIndex={-1} className={'modal' + (wide ? ' modal-wide' : '')} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-hd">
           <h3>{title}</h3>
-          <button type="button" className="btn btn-outline btn-sm" onClick={onClose}>Close</button>
+          <button type="button" className="btn btn-outline btn-sm" onClick={requestClose}>Close</button>
         </div>
         {children}
       </div>
@@ -2407,20 +2609,38 @@ function AdminMechanicProfile() {
 function AdminPage({ user }) {
   const [tab, setTab] = useState('bookings')
   const tabs = [['bookings', 'Bookings'], ['payments', 'Payments'], ['availability', 'Availability'], ['services', 'Services'], ['builds', 'Builds'], ['certifications', 'Certifications'], ['profile', 'Mechanic profile']]
+  // Sliding tab indicator — measured, transform-only, reduced-motion safe.
+  const tabsRef = useRef(null)
+  const [tabInd, setTabInd] = useState({ x: 0, w: 0, ready: false })
+  useLayoutEffect(() => {
+    const el = tabsRef.current
+    if (!el) return
+    const measure = () => {
+      const active = el.querySelector('.tab[aria-selected="true"]')
+      if (!active) return
+      setTabInd({ x: active.offsetLeft, w: active.offsetWidth, ready: true })
+    }
+    measure()
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    if (ro) ro.observe(el)
+    window.addEventListener('resize', measure)
+    return () => { if (ro) ro.disconnect(); window.removeEventListener('resize', measure) }
+  }, [tab])
   return (
     <>
       <div className="page-banner">
         <div className="page-banner-col">
-          <span className="eyebrow">Mechanic workspace · {user.fullName}</span>
+          <span className="eyebrow">Mechanic workspace, {user.fullName}</span>
           <h1 className="page-h1">Workshop.</h1>
           <p className="page-lead">Manage booking requests and everything shown on the public site, all in one place.</p>
         </div>
       </div>
       <main className="page-body">
-        <div className="tabs" role="tablist" aria-label="Workshop sections">
+        <div className="tabs" role="tablist" aria-label="Workshop sections" ref={tabsRef}>
           {tabs.map(([id, text]) => (
             <button key={id} type="button" role="tab" className="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{text}</button>
           ))}
+          <span className="tab-indicator" aria-hidden="true" style={{ width: tabInd.w, transform: `translateX(${tabInd.x}px)`, opacity: tabInd.ready ? 1 : 0 }} />
         </div>
         {tab === 'bookings' ? <AdminBookings />
           : tab === 'payments' ? <AdminPayments />
@@ -2478,6 +2698,7 @@ function AppShell() {
       <CursorEffects />
       <Header user={user} onLogout={logout} dark={dark} onToggleTheme={() => setDark(current => !current)} />
       <ScrollManager />
+      <RouteStage>
       <Routes>
         <Route path="/"         element={<Home />} />
         <Route path="/services" element={<ServicesPage />} />
@@ -2491,8 +2712,15 @@ function AppShell() {
         <Route path="/admin"    element={<Guard user={user} role="admin">   <AdminPage    user={user} /></Guard>} />
         <Route path="*"         element={<Navigate to="/" replace />} />
       </Routes>
+      </RouteStage>
     </>
   )
+}
+
+/* Page transition wrapper — keyed remount per route, purely presentational. */
+function RouteStage({ children }) {
+  const location = useLocation()
+  return <div className="route-stage" key={location.pathname}>{children}</div>
 }
 
 export default function App() {

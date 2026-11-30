@@ -10,7 +10,43 @@ class PublicContentController extends Controller
 {
     public function mechanicProfile(): JsonResponse
     {
-        return response()->json(['profile' => DB::table('mechanic_profile')->where('id', 1)->first()]);
+        $profile = DB::table('mechanic_profile')->where('id', 1)->first();
+
+        if ($profile) {
+            $completedBookings = (int) DB::table('bookings')
+                ->where('status', 'completed')
+                ->count();
+
+            $highlights = json_decode($profile->highlights ?? '[]', true);
+            if (is_array($highlights)) {
+                foreach ($highlights as &$highlight) {
+                    if (! is_array($highlight)) {
+                        continue;
+                    }
+                    $sub = strtolower((string) ($highlight['sub'] ?? ''));
+                    $val = strtolower((string) ($highlight['val'] ?? ''));
+
+                    // Keep "Bicycles serviced" / finished-customer stats live.
+                    if (str_contains($sub, 'bicycles serviced') || str_contains($sub, 'customers served') || str_contains($sub, 'finished customer')) {
+                        $highlight['val'] = (string) $completedBookings;
+                    }
+
+                    // Keep service specialty count live when it represents specialties.
+                    if (str_contains($sub, 'service specialties') || str_contains($sub, 'specialties')) {
+                        $specialtyCount = count(json_decode($profile->expertise ?? '[]', true) ?: []);
+                        if ($specialtyCount > 0) {
+                            $highlight['val'] = (string) $specialtyCount;
+                        }
+                    }
+                }
+                unset($highlight);
+                $profile->highlights = json_encode($highlights);
+            }
+
+            $profile->completed_bookings = $completedBookings;
+        }
+
+        return response()->json(['profile' => $profile]);
     }
 
     public function builds(): JsonResponse
