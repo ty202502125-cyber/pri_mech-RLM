@@ -402,7 +402,6 @@ function SkillsCarousel({ items }) {
                 <article className={'specialty-card specialty-deck-card' + (index === active ? ' is-active' : '')}>
                   {expertise.image && <div className="specialty-media"><PortfolioImage className="expertise-photo" src={mediaUrl(expertise.image)} alt={expertise.area} /></div>}
                   <div className="specialty-card-body">
-                    <span className="specialty-index">{String(index + 1).padStart(2, '0')}</span>
                     <span className="specialty-area">{expertise.area}</span>
                     <p className="specialty-detail">{expertise.detail}</p>
                   </div>
@@ -436,6 +435,7 @@ function MechanicSection() {
   const [idReleasing, setIdReleasing] = useState(false)
   const [idDetached, setIdDetached] = useState(false)
   const [idScrollSwaying, setIdScrollSwaying] = useState(false)
+  const [flippedHls, setFlippedHls] = useState({})
   const idDragStartRef = useRef({ pointerId: null, startX: 0, startY: 0, originX: 0, originY: 0 })
   const idDragRef = useRef({ x: 0, y: 0 })
   const idReleaseTimerRef = useRef(null)
@@ -602,14 +602,38 @@ function MechanicSection() {
               <p className='mech-bio-text'>{profile.bio}</p>
               {jsonArray(profile.highlights).length > 0 && (
                 <div className='mech-highlights' aria-label='Workshop highlights'>
-                  {jsonArray(profile.highlights).map((highlight, index) => (
-                    <div className='mech-hl' key={`${highlight.sub || highlight.val}-${index}`}>
-                      <div className='mech-hl-body'>
-                        <strong className='mech-hl-val'>{highlight.val}</strong>
-                        <span className='mech-hl-sub'>{highlight.sub}</span>
+                  {jsonArray(profile.highlights).map((highlight, index) => {
+                    const photo = highlight.iconImage || highlight.image
+                    const flipped = Boolean(flippedHls[index])
+                    const cardKey = `${highlight.sub || highlight.val}-${index}`
+                    return photo ? (
+                      <button type='button' className={'mech-hl mech-hl-flip' + (flipped ? ' is-flipped' : '')} key={cardKey} aria-pressed={flipped} aria-label={`${highlight.val}. ${highlight.sub}. ${flipped ? 'Show details' : 'Show photo'}`} onClick={() => setFlippedHls(current => ({ ...current, [index]: !current[index] }))}>
+                        <span className='mech-hl-flip-inner'>
+                          <span className='mech-hl-face mech-hl-front'>
+                            <span className='mech-hl-body'>
+                              <strong className='mech-hl-val'>{highlight.val}</strong>
+                              <span className='mech-hl-sub'>{highlight.sub}</span>
+                              <span className='mech-hl-flip-hint' aria-hidden='true'>View photo</span>
+                            </span>
+                          </span>
+                          <span className='mech-hl-face mech-hl-back'>
+                            <img className='mech-hl-photo' src={mediaUrl(photo)} alt={`${highlight.val} highlight`} loading='lazy' />
+                            <span className='mech-hl-back-caption'>
+                              <strong>{highlight.val}</strong>
+                              <span>Tap to return</span>
+                            </span>
+                          </span>
+                        </span>
+                      </button>
+                    ) : (
+                      <div className='mech-hl' key={cardKey}>
+                        <div className='mech-hl-body'>
+                          <strong className='mech-hl-val'>{highlight.val}</strong>
+                          <span className='mech-hl-sub'>{highlight.sub}</span>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
             </div>
@@ -2574,7 +2598,7 @@ function AdminMechanicProfile() {
       <div className="profile-editor-list">
         <div className="profile-editor-heading"><strong>Highlights</strong><button className="btn btn-outline btn-sm" type="button" onClick={() => setField('highlights', [...form.highlights, { icon: '', iconImage: '', val: '', sub: '' }])} disabled={form.highlights.length >= 12}>Add highlight</button></div>
         {form.highlights.map((item, index) => <div className="profile-editor-row" key={`highlight-${index}`}>
-          <label className="field-label">Icon picture<input type="file" accept="image/*" onChange={event => setProfileImage('highlights', index, 'iconImage', event.target.files[0])} /><span className="file-input-note">JPEG, PNG, or WebP · up to 5 MB</span>{item.iconImage && <img className="profile-image-preview" src={item.iconImage} alt="Highlight icon preview" />}</label>
+          <label className="field-label">Highlight photo<input type="file" accept="image/*" onChange={event => setProfileImage('highlights', index, 'iconImage', event.target.files[0])} /><span className="file-input-note">JPEG, PNG, or WebP · up to 5 MB. This photo flips in behind the highlight.</span>{item.iconImage && <img className="profile-image-preview" src={item.iconImage} alt="Highlight photo preview" />}</label>
           <label className="field-label">Value<input value={item.val} onChange={event => setArrayField('highlights', index, 'val', event.target.value)} maxLength={80} required /></label>
           <label className="field-label">Description<input value={item.sub} onChange={event => setArrayField('highlights', index, 'sub', event.target.value)} maxLength={160} required /></label>
           {form.highlights.length > 1 && <button className="btn btn-danger btn-sm" type="button" onClick={() => setField('highlights', form.highlights.filter((_, position) => position !== index))}>Remove</button>}

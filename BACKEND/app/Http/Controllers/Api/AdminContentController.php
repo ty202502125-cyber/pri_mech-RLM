@@ -76,6 +76,11 @@ class AdminContentController extends Controller
 
     private function storeProfileImage(string $imageData): string
     {
+        // Already-stored path (re-saving profile without changing this image).
+        if (preg_match('#^/uploads/profile/mechanic/[A-Za-z0-9._-]+\.(?:jpg|jpeg|png|webp)$#', $imageData)) {
+            return $imageData;
+        }
+
         if (! preg_match('/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+\/=]+)$/', $imageData, $match)) {
             abort(response()->json(['error' => 'Choose a valid JPEG, PNG, or WebP profile image.'], 400));
         }
