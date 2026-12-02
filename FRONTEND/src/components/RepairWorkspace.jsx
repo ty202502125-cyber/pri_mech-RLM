@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { gsap } from 'gsap'
 import api from '../services/api'
 
 const money = value => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(Number(value || 0))
@@ -17,6 +18,56 @@ export default function RepairWorkspace({ booking, onUpdated }) {
   const [notice, setNotice] = useState('')
   const [refresh, setRefresh] = useState(0)
   const nextPartRowId = useRef(1)
+
+  // Progress stage list entrance animation
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return
+
+    const stages = document.querySelectorAll('.repair-stage-list li')
+    if (!stages.length) return
+
+    gsap.from(stages, {
+      y: 20,
+      opacity: 0,
+      duration: 0.5,
+      ease: 'power3.out',
+      stagger: 0.1,
+    })
+  }, [])
+
+  // Form button hover animations
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return
+
+    const buttons = document.querySelectorAll('.btn-primary, .btn-outline')
+    if (!buttons.length) return
+
+    buttons.forEach(btn => {
+      btn.addEventListener('mouseenter', () => {
+        gsap.to(btn, { 
+          scale: 1.05, 
+          duration: 0.2, 
+          ease: 'power2.out' 
+        })
+      })
+      btn.addEventListener('mouseleave', () => {
+        gsap.to(btn, { 
+          scale: 1, 
+          duration: 0.2, 
+          ease: 'power2.out' 
+        })
+      })
+    })
+
+    return () => {
+      buttons.forEach(btn => {
+        btn.removeEventListener('mouseenter', () => {})
+        btn.removeEventListener('mouseleave', () => {})
+      })
+    }
+  }, [])
 
   useEffect(() => {
     let active = true

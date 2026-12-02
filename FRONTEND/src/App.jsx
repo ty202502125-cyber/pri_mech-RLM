@@ -116,7 +116,6 @@ function Header({ user, onLogout, dark, onToggleTheme }) {
           <span className="brand-icon"><WrenchIcon /></span>
           <span>
             <span className="brand-name">Spokes</span>
-            <small className="brand-sub">Independent Bicycle Service</small>
           </span>
         </Link>
         <nav className="hdr-nav">
@@ -160,7 +159,7 @@ function Footer() {
       <div className="ftr-inner">
         <div className="ftr-brand">
           <span className="ftr-brand-name">Spokes</span>
-          <span className="ftr-brand-sub">Independent Bicycle Service · {CITY}</span>
+          <span className="ftr-brand-sub">{CITY}</span>
         </div>
         <div className="ftr-contact">
           <strong>Get in touch</strong>
@@ -721,6 +720,19 @@ function TaglineReveal({ text }) {
 }
 
 function Home() {
+  const [bookingEnabled, setBookingEnabled] = useState(null)
+
+  useEffect(() => {
+    let active = true
+    const checkStatus = () => api.get('/booking-status')
+      .then(({ data }) => { if (active) setBookingEnabled(data.enabled === true) })
+      .catch(() => { if (active) setBookingEnabled(null) })
+    checkStatus()
+    const timer = window.setInterval(checkStatus, 30000)
+    window.addEventListener('focus', checkStatus)
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', checkStatus) }
+  }, [])
+
   return (
     <>
       <main>
@@ -728,9 +740,17 @@ function Home() {
         <section className="hero">
           <div className="hero-inner">
             <div className="hero-copy">
-              <div className="hero-pill">
+              <div
+                className={`hero-pill hero-status ${bookingEnabled === true ? 'is-open' : bookingEnabled === false ? 'is-paused' : 'is-checking'}`}
+                role="status"
+                aria-live="polite"
+              >
                 <span className="hero-pill-dot" aria-hidden="true" />
-                Independent bicycle workshop in {CITY}
+                <strong className="hero-pill-state">
+                  {bookingEnabled === true ? 'Active now' : bookingEnabled === false ? 'Bookings paused' : 'Checking status'}
+                </strong>
+                <span className="hero-pill-sep" aria-hidden="true" />
+                <span className="hero-pill-loc">Independent bicycle workshop in {CITY}</span>
               </div>
               <h1 className="hero-h1">
                 Ride more.<br />Worry less.
@@ -742,13 +762,6 @@ function Home() {
               <div className="hero-actions">
                 <Link className="btn btn-primary btn-lg" to="/book">Book a service</Link>
                 <Link className="hero-quiet-link" to="/services">See what we do</Link>
-              </div>
-              <div className="hero-proof">
-                <span className="hero-proof-mark" aria-hidden="true">✓</span>
-                <div className="hero-proof-text">
-                  <b>Personal service, every time.</b>
-                  <small>One mechanic. Your bike. Proper attention.</small>
-                </div>
               </div>
             </div>
 
@@ -962,6 +975,35 @@ function ForgotPasswordPage() {
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
 
+  // Form card entrance animation
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return
+
+    const card = document.querySelector('.form-card')
+    if (!card) return
+
+    gsap.from(card, { y: 30, opacity: 0, duration: 0.5, ease: 'power3.out' })
+  }, [])
+
+  // Button hover animation
+  useEffect(() => {
+    const button = document.querySelector('.btn-primary.btn-full')
+    if (!button) return
+
+    button.addEventListener('mouseenter', () => {
+      gsap.to(button, { scale: 1.03, duration: 0.2, ease: 'power2.out' })
+    })
+    button.addEventListener('mouseleave', () => {
+      gsap.to(button, { scale: 1, duration: 0.2, ease: 'power2.out' })
+    })
+
+    return () => {
+      button.removeEventListener('mouseenter', () => {})
+      button.removeEventListener('mouseleave', () => {})
+    }
+  }, [])
+
   async function submit(event) {
     event.preventDefault()
     const form = event.currentTarget
@@ -987,6 +1029,7 @@ function ForgotPasswordPage() {
         {result && <div className="msg msg-success" role="status">{result.message}</div>}
         <div className="form-footer"><button className="btn btn-primary btn-full" disabled={busy}>{busy ? 'Please wait…' : 'Request reset link'}</button></div>
       </form>
+
     </div></div>
     <p className="auth-switch"><Link to="/login">Back to sign in</Link></p>
   </RecoveryPage>
@@ -999,6 +1042,35 @@ function ResetPasswordPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
+
+  // Form card entrance animation
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return
+
+    const card = document.querySelector('.form-card')
+    if (!card) return
+
+    gsap.from(card, { y: 30, opacity: 0, duration: 0.5, ease: 'power3.out' })
+  }, [])
+
+  // Button hover animation
+  useEffect(() => {
+    const button = document.querySelector('.btn-primary.btn-full')
+    if (!button) return
+
+    button.addEventListener('mouseenter', () => {
+      gsap.to(button, { scale: 1.03, duration: 0.2, ease: 'power2.out' })
+    })
+    button.addEventListener('mouseleave', () => {
+      gsap.to(button, { scale: 1, duration: 0.2, ease: 'power2.out' })
+    })
+
+    return () => {
+      button.removeEventListener('mouseenter', () => {})
+      button.removeEventListener('mouseleave', () => {})
+    }
+  }, [])
 
   async function submit(event) {
     event.preventDefault()

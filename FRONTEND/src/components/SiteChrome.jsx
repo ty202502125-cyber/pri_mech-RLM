@@ -17,7 +17,6 @@ export function Header({ user, onLogout }) {
           <span className="brand-icon"><WrenchIcon /></span>
           <span>
             <span className="brand-name">Spokes</span>
-            <small className="brand-sub">Independent Bicycle Service</small>
           </span>
         </Link>
         <nav className="hdr-nav">

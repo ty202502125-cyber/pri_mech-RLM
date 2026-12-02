@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { gsap } from 'gsap'
 import api from '../services/api'
 import { Footer } from '../components/SiteChrome'
 import { dt } from '../utils/formatters'
@@ -15,6 +16,53 @@ export default function MyBookingsPage({ user }) {
   const [bikeMessage, setBikeMessage] = useState('')
   const [bikeError, setBikeError] = useState('')
   const [error, setError]       = useState('')
+  const formRef = useRef(null)
+
+  // Section entrance animations
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return
+
+    const sections = document.querySelectorAll('.account-bicycles, .account-repairs, .account-notifications')
+    const sectionsArray = Array.from(sections)
+
+    if (sectionsArray.length === 0) return
+
+    sectionsArray.forEach((section, index) => {
+      gsap.from(section, {
+        y: 30,
+        opacity: 0,
+        duration: 0.6,
+        ease: 'power3.out',
+        delay: index * 0.15,
+      })
+    })
+  }, [])
+
+  // Button hover animations
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return
+
+    const buttons = document.querySelectorAll('.btn-primary, .btn-outline, .btn-danger')
+    if (!buttons.length) return
+
+    buttons.forEach(btn => {
+      btn.addEventListener('mouseenter', () => {
+        gsap.to(btn, { scale: 1.03, duration: 0.2, ease: 'power2.out' })
+      })
+      btn.addEventListener('mouseleave', () => {
+        gsap.to(btn, { scale: 1, duration: 0.2, ease: 'power2.out' })
+      })
+    })
+
+    return () => {
+      buttons.forEach(btn => {
+        btn.removeEventListener('mouseenter', () => {})
+        btn.removeEventListener('mouseleave', () => {})
+      })
+    }
+  }, [])
 
   useEffect(() => {
     api.get('/bookings/mine')

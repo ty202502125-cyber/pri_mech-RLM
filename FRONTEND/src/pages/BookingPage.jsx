@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { gsap } from 'gsap'
 import api from '../services/api'
 import { Footer } from '../components/SiteChrome'
 import { money } from '../utils/formatters'
@@ -12,6 +13,44 @@ export default function BookingPage({ user }) {
   const [error, setError]   = useState('')
   const [success, setSuccess] = useState('')
   const [busy, setBusy]     = useState(false)
+  const formRef = useRef(null)
+
+  // Form card entrance animation
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return
+
+    const card = document.querySelector('.form-card')
+    if (!card) return
+
+    gsap.from(card, {
+      y: 30,
+      opacity: 0,
+      duration: 0.6,
+      ease: 'power3.out',
+    })
+  }, [])
+
+  // Form button hover animation
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return
+
+    const button = document.querySelector('.btn-primary.btn-full')
+    if (!button) return
+
+    button.addEventListener('mouseenter', () => {
+      gsap.to(button, { scale: 1.03, duration: 0.2, ease: 'power2.out' })
+    })
+    button.addEventListener('mouseleave', () => {
+      gsap.to(button, { scale: 1, duration: 0.2, ease: 'power2.out' })
+    })
+
+    return () => {
+      button.removeEventListener('mouseenter', () => {})
+      button.removeEventListener('mouseleave', () => {})
+    }
+  }, [])
 
   useEffect(() => {
     api.get('/services')

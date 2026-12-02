@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { gsap } from 'gsap'
 import { MECHANIC } from '../data/mechanic'
 
 const CERTIFICATE_IMAGES = {
@@ -36,6 +37,56 @@ function CertificateCard({ certificate }) {
 }
 
 export default function MechanicSection() {
+  // Bike build card hover animations
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return
+
+    const cards = document.querySelectorAll('.mech-build-card')
+    if (!cards.length) return
+
+    cards.forEach(card => {
+      card.addEventListener('mouseenter', () => {
+        gsap.to(card, { y: -8, duration: 0.3, ease: 'power2.out' })
+      })
+      card.addEventListener('mouseleave', () => {
+        gsap.to(card, { y: 0, duration: 0.3, ease: 'power2.out' })
+      })
+    })
+
+    return () => {
+      cards.forEach(card => {
+        card.removeEventListener('mouseenter', () => {})
+        card.removeEventListener('mouseleave', () => {})
+      })
+    }
+  }, [])
+
+  // Certificate card hover animations
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return
+
+    const cards = document.querySelectorAll('.cert-row')
+    if (!cards.length) return
+
+    cards.forEach(card => {
+      card.addEventListener('mouseenter', () => {
+        gsap.to(card, { y: -5, duration: 0.3, ease: 'power2.out' })
+      })
+      card.addEventListener('mouseleave', () => {
+        gsap.to(card, { y: 0, duration: 0.3, ease: 'power2.out' })
+      })
+    })
+
+    return () => {
+      cards.forEach(card => {
+        card.removeEventListener('mouseenter', () => {})
+        card.removeEventListener('mouseleave', () => {})
+      })
+    }
+  }, [])
+
   return (
     <section className="mech-section" id="mechanic">
       <div className="mech-col">
@@ -96,6 +147,7 @@ export default function MechanicSection() {
                 </a>
               </figure>
             ))}
+            {!displayBuilds.length && <p className='muted'>Featured builds will appear here when the mechanic publishes them.</p>}
           </div>
         </div>
 

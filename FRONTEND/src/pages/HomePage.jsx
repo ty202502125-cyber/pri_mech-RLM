@@ -4,13 +4,14 @@ import ServiceList from '../components/ServiceList'
 import MechanicSection from '../components/MechanicSection'
 import Testimonials from '../components/Testimonials'
 import { HERO_SVCS } from '../data/mechanic'
+import { useHeroEntrance, useServicesEntrance, useProcessEntrance, useTaglineReveal } from '../components/HomePage.animations'
 
 export default function HomePage() {
-  return (
-    <>
-      <main>
-        {/* Hero */}
-        <section className="hero">
+  // Run entrance animations
+  useHeroEntrance()
+  useServicesEntrance()
+  useProcessEntrance()
+  useTaglineReveal('Your bicycle, carefully repaired, with a clear plan from first message to first ride back.')
           <div className="hero-inner">
             <div className="hero-copy">
               <div className="hero-pill">
@@ -27,15 +28,6 @@ export default function HomePage() {
               <div className="hero-actions">
                 <Link className="btn btn-primary btn-lg" to="/book">Book a service</Link>
                 <Link className="btn btn-outline btn-lg" to="/services">See what we do</Link>
-              </div>
-              <div className="hero-proof">
-                <span className="avatar-stack" aria-hidden="true">
-                  <i>R</i><i>M</i><i>J</i>
-                </span>
-                <div className="hero-proof-text">
-                  <b>Personal service, every time.</b>
-                  <small>One mechanic. Your bike. Proper attention.</small>
-                </div>
               </div>
             </div>
 

@@ -1,6 +1,75 @@
 import { TESTIMONIALS } from '../data/mechanic'
+import { useEffect } from 'react'
+import { gsap } from 'gsap'
 
 export default function Testimonials() {
+  // Star rating hover glow effect
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return
+
+    const stars = document.querySelectorAll('.testi-stars span')
+    if (!stars.length) return
+
+    stars.forEach(star => {
+      star.addEventListener('mouseenter', () => {
+        gsap.to(star, { 
+          filter: 'brightness(1.5) drop-shadow(0 0 10px rgba(255,215,0,0.8))',
+          duration: 0.3 
+        })
+      })
+
+      star.addEventListener('mouseleave', () => {
+        gsap.to(star, { 
+          filter: 'brightness(1)',
+          duration: 0.3 
+        })
+      })
+    })
+
+    return () => {
+      stars.forEach(star => {
+        star.removeEventListener('mouseenter', () => {})
+        star.removeEventListener('mouseleave', () => {})
+      })
+    }
+  }, [])
+
+  // Testimonial card entrance and hover
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return
+
+    const cards = document.querySelectorAll('.testi-card')
+    if (!cards.length) return
+
+    // Staggered entrance
+    gsap.from(cards, {
+      y: 30,
+      opacity: 0,
+      duration: 0.6,
+      ease: 'power3.out',
+      stagger: 0.15,
+    })
+
+    // Hover lift effect
+    cards.forEach(card => {
+      card.addEventListener('mouseenter', () => {
+        gsap.to(card, { y: -10, duration: 0.3, ease: 'power2.out' })
+      })
+      card.addEventListener('mouseleave', () => {
+        gsap.to(card, { y: 0, duration: 0.3, ease: 'power2.out' })
+      })
+    })
+
+    return () => {
+      cards.forEach(card => {
+        card.removeEventListener('mouseenter', () => {})
+        card.removeEventListener('mouseleave', () => {})
+      })
+    }
+  }, [])
+
   return (
     <section className="testi-section">
       <div className="testi-col">
