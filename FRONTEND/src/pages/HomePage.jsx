@@ -12,6 +12,10 @@ export default function HomePage() {
   useServicesEntrance()
   useProcessEntrance()
   useTaglineReveal('Your bicycle, carefully repaired, with a clear plan from first message to first ride back.')
+  return (
+    <>
+      <main className="home-page">
+        <section className="hero">
           <div className="hero-inner">
             <div className="hero-copy">
               <div className="hero-pill">

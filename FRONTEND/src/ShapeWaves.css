@@ -1,0 +1,27 @@
+/* Mechanism-field canvas — the animated gear background behind the home page. */
+.shape-waves {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+  background-color: var(--background-color, #050505);
+  z-index: 0;
+}
+
+.shape-waves__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shape-waves__canvas {
+    transition: none;
+  }
+}

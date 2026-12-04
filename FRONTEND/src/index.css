@@ -6,21 +6,25 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
+[data-theme="dark"] { color-scheme: dark; }
+
 html, body, #root { min-width: 320px; min-height: 100%; margin: 0; }
-body { min-height: 100vh; overflow-x: hidden; background: #050505; }
+body { min-height: 100vh; overflow-x: hidden; background: var(--bg, #050505); }
 #root { width: 100%; min-height: 100vh; isolation: isolate; }
 
 button, input, select, textarea { font: inherit; }
 button { color: inherit; background: none; border: 0; cursor: pointer; }
 img, svg { display: block; max-width: 100%; }
-a { color: inherit; text-decoration-color: rgba(255,255,255,.35); }
+a { color: inherit; text-decoration-color: rgba(20,22,27,.35); }
+[data-theme="dark"] a { text-decoration-color: rgba(255,255,255,.35); }
 *, *::before, *::after { box-sizing: border-box; }
 
 :focus-visible { outline: 2px solid var(--focus, #9ae6ff); outline-offset: 3px; }
 ::selection { background: rgba(154,230,255,.28); color: #fff; }
+[data-theme="light"] ::selection { background: rgba(11,114,133,.18); color: #14161b; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

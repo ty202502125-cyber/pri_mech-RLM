@@ -167,23 +167,25 @@ export function useCursorSpotlight() {
     body.style.setProperty('--cursor-y', '-100px')
 
     let raf
-    let tx = -100,
-      ty = -100
+    let x = -100
+    let y = -100
+    let targetX = -100
+    let targetY = -100
 
     const render = () => {
-      tx += (event => { const e = event || window.event; return { clientX: e.clientX, clientY: e.clientY } }()).clientX - tx) * 0.14
-      ty += (event => { const e = event || window.event; return { clientX: e.clientX, clientY: e.clientY } }()).clientY - ty) * 0.14
+      x += (targetX - x) * 0.14
+      y += (targetY - y) * 0.14
 
       // Update CSS variables
-      body.style.setProperty('--cursor-x', `${tx}px`)
-      body.style.setProperty('--cursor-y', `${ty}px`)
+      body.style.setProperty('--cursor-x', `${x}px`)
+      body.style.setProperty('--cursor-y', `${y}px`)
 
       raf = window.requestAnimationFrame(render)
     }
 
     const move = event => {
-      tx = event.clientX
-      ty = event.clientY
+      targetX = event.clientX
+      targetY = event.clientY
     }
 
     window.addEventListener('pointermove', move, { passive: true })

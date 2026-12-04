@@ -1,0 +1,5 @@
+[
+  { "wait": 1400 },
+  { "hover": ".hero-cta-primary" },
+  { "wait": 450 }
+]

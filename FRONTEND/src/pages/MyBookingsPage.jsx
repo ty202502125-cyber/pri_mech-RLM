@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { gsap } from 'gsap'
 import api from '../services/api'
@@ -16,7 +16,6 @@ export default function MyBookingsPage({ user }) {
   const [bikeMessage, setBikeMessage] = useState('')
   const [bikeError, setBikeError] = useState('')
   const [error, setError]       = useState('')
-  const formRef = useRef(null)
 
   // Section entrance animations
   useEffect(() => {

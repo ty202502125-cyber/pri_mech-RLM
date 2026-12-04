@@ -71,7 +71,6 @@ export default function RepairWorkspace({ booking, onUpdated }) {
 
   useEffect(() => {
     let active = true
-    setLoading(true)
     api.get(`/repairs/${booking.id}`)
       .then(({ data }) => {
         if (!active) return

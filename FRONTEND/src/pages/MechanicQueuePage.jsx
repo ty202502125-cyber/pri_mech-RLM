@@ -11,7 +11,6 @@ export default function MechanicQueuePage({ user }) {
   const [loading, setLoading]   = useState(true)
 
   function load() {
-    setLoading(true)
     api.get('/admin/bookings')
       .then(({ data }) => setBookings(data.bookings))
       .catch(err => setError(err.response?.data?.error || 'Could not load requests.'))

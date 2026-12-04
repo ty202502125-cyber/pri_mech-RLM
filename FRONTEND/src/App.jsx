@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import api from './services/api'
 import RepairWorkspace from './components/RepairWorkspace'
 import useEmblaCarousel, { CarouselDots, CarouselCounter } from '@animate-ui/react/primitives/carousel'
+import ShapeWaves from './ShapeWaves'
+import FluxLines from './FluxLines'
 import mechanicPortrait from './assets/palluh.png'
 import './App.css'
+
+gsap.registerPlugin(ScrollTrigger)
 
 /* ── Formatters ───────────────────────────────────────────── */
 const money = (v) =>
@@ -30,6 +36,7 @@ const jsonArray = value => {
 }
 
 const CITY = 'Zamboanga City'
+const CURRENT_YEAR = new Date().getFullYear()
 const nowLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 const WORKSHOP_TIME_ZONE = 'Asia/Manila'
 const workshopDateKey = (date = new Date()) => {
@@ -118,28 +125,29 @@ function Header({ user, onLogout, dark, onToggleTheme }) {
             <span className="brand-name">Spokes</span>
           </span>
         </Link>
-        <nav className="hdr-nav">
+        <nav className="hdr-nav" aria-label="Primary">
           <Link to="/services">Services</Link>
           <Link to={{ pathname: '/', hash: '#mechanic' }}>Mechanic</Link>
           {user ? (
-            <>
-              <Link to={user.role === 'admin' ? '/admin' : '/account'}>
-                {user.role === 'admin' ? 'Workshop' : 'My bookings'}
-              </Link>
-              <button className="hdr-nav-btn" onClick={onLogout}>Sign out</button>
-            </>
+            <Link to={user.role === 'admin' ? '/admin' : '/account'}>
+              {user.role === 'admin' ? 'Workshop' : 'My bookings'}
+            </Link>
           ) : (
-            <>
-              <Link to="/login">Sign in</Link>
-              <Link className="btn btn-primary btn-sm" to="/register">Get started</Link>
-            </>
+            <Link to="/login">Sign in</Link>
+          )}
+        </nav>
+        <div className="hdr-actions">
+          {user ? (
+            <button className="hdr-nav-btn" onClick={onLogout}>Sign out</button>
+          ) : (
+            <Link className="btn btn-primary btn-sm" to="/register">Get started</Link>
           )}
           <button className="dark-toggle theme-nav-toggle" type="button" onClick={onToggleTheme}
             aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
             title={dark ? 'Switch to light mode' : 'Switch to dark mode'}>
             <span aria-hidden="true">{dark ? '☀' : '☾'}</span>
           </button>
-        </nav>
+        </div>
       </div>
     </header>
   )
@@ -153,17 +161,17 @@ function Footer() {
     instagram: '', // paste your Instagram URL here to show the link
     facebook: 'https://www.facebook.com/legends.hub.7/',
   }
-  const year = new Date().getFullYear()
+  const year = CURRENT_YEAR
   return (
     <footer className="ftr">
       <div className="ftr-inner">
         <div className="ftr-brand">
-          <span className="ftr-brand-name">Spokes</span>
-          <span className="ftr-brand-sub">{CITY}</span>
+          <span className="ftr-brand-icon"><WrenchIcon /></span>
+          <span className="ftr-brand-sub"></span>
         </div>
         <div className="ftr-contact">
           <strong>Get in touch</strong>
-          <div className="ftr-contact-grid">
+          <div className="ftr-contact-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))' }}>
             <a className="ftr-highlight" href={`mailto:${contact.email}`}><span>Email</span><strong>{contact.email}</strong></a>
             <a className="ftr-highlight" href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}><span>Phone</span><strong>{contact.phone}</strong></a>
             {contact.instagram && <a className="ftr-highlight" href={contact.instagram} target="_blank" rel="noreferrer"><span>Instagram</span><strong>View profile &#8599;</strong></a>}
@@ -171,8 +179,8 @@ function Footer() {
           </div>
         </div>
         <div className="ftr-bottom">
-          <span>© {year} Spokes · All rights reserved</span>
-          <span>By appointment only · Zamboanga City, PH</span>
+          <span>© {year} All rights reserved</span>
+          <span>By appointment only</span>
         </div>
       </div>
     </footer>
@@ -249,6 +257,30 @@ function CursorEffects() {
   </div>
 }
 
+/* Thin scroll-progress rail — reads the page, never competes with it. */
+function ScrollProgress() {
+  const barRef = useRef(null)
+  useEffect(() => {
+    let raf = 0
+    const update = () => {
+      raf = 0
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
+      if (barRef.current) barRef.current.style.transform = `scaleX(${progress})`
+    }
+    const onScroll = () => { if (!raf) raf = window.requestAnimationFrame(update) }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+    return () => {
+      window.cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [])
+  return <div className="scroll-progress" aria-hidden="true"><span ref={barRef} /></div>
+}
+
 /* ── Service list ─────────────────────────────────────────── */
 function ServiceList() {
   const [services, setServices] = useState([])
@@ -281,11 +313,22 @@ const BIKE_CATEGORIES = ['Road bike', 'Mountain bike', 'Gravel bike', 'City / co
 /* ── Mechanic section ─────────────────────────────────────── */
 function CertificateCard({ certificate }) {
   const image = mediaUrl(certificate.image_url)
-  return <div className='cert-row'>
-    <PortfolioImage className='cert-image' src={image} alt={certificate.title + ' certificate'} />
-    <span className='cert-copy'><span className='cert-badge'>{certificate.body}</span><span className='cert-name'>{certificate.title}</span><span className='cert-open'>Click to view certificate</span></span>
-    <span className='cert-year'>{certificate.year}</span>
-  </div>
+  const year = certificate.year || new Date().getFullYear()
+  return (
+    <article className='cert-card'>
+      <figure className='cert-image-wrapper'>
+        <PortfolioImage className='cert-image' src={image} alt={certificate.title + ' certificate'} />
+      </figure>
+      <div className='cert-content'>
+        <span className='cert-badge'>{certificate.body}</span>
+        <h4 className='cert-name'>{certificate.title}</h4>
+        <span className='cert-open'>View details</span>
+      </div>
+      <footer className='cert-footer'>
+        <span className='cert-year'>{year}</span>
+      </footer>
+    </article>
+  )
 }
 
 function PortfolioImage({ src, alt, className = '', loading = 'lazy', fallbackLabel = '' }) {
@@ -324,9 +367,29 @@ function SkillsCarousel({ items }) {
   const [active, setActive] = useState(0)
   const reducedRef = useRef(false)
   const count = items.length
-  const canLoop = count > 3
-  const visible = count >= 3 ? 3 : 1
+  const preferredVisible = () => {
+    if (typeof window === 'undefined') return 3
+    if (window.matchMedia('(max-width: 719px)').matches) return 1
+    if (window.matchMedia('(max-width: 1079px)').matches) return 2
+    return 3
+  }
+  const [visible, setVisible] = useState(() => Math.min(preferredVisible(), count))
+  const canLoop = count > visible
   const scale = 0.82
+
+  useEffect(() => {
+    const update = () => setVisible(Math.min(preferredVisible(), count))
+    update()
+    const small = window.matchMedia('(max-width: 719px)')
+    const medium = window.matchMedia('(max-width: 1079px)')
+    const onChange = () => update()
+    small.addEventListener('change', onChange)
+    medium.addEventListener('change', onChange)
+    return () => {
+      small.removeEventListener('change', onChange)
+      medium.removeEventListener('change', onChange)
+    }
+  }, [count])
 
   const [carouselRef, api] = useEmblaCarousel({
     loop: canLoop,
@@ -719,8 +782,23 @@ function TaglineReveal({ text }) {
   ))}</p>
 }
 
-function Home() {
+function Home({ dark }) {
   const [bookingEnabled, setBookingEnabled] = useState(null)
+  const [motionOverride, setMotionOverride] = useState(() => {
+    try { return localStorage.getItem('sw-background-motion') === 'enabled' } catch { return false }
+  })
+  const homeRef = useRef(null)
+  const heroArtRef = useRef(null)
+  const heroTiltRef = useRef(null)
+  const systemPrefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  function toggleBackgroundMotion() {
+    setMotionOverride(current => {
+      const next = !current
+      try { localStorage.setItem('sw-background-motion', next ? 'enabled' : 'disabled') } catch {}
+      return next
+    })
+  }
 
   useEffect(() => {
     let active = true
@@ -733,11 +811,179 @@ function Home() {
     return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', checkStatus) }
   }, [])
 
+  /* Scroll-led motion. GSAP owns movement; CSS owns material and hover. */
+  useEffect(() => {
+    const root = homeRef.current
+    if (!root) return undefined
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+
+    const ctx = gsap.context(() => {
+      gsap.to('.hero-copy', {
+        y: -24,
+        ease: 'none',
+        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.6 },
+      })
+
+      gsap.to('.hero-card-tilt', {
+        y: 28,
+        ease: 'none',
+        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.8 },
+      })
+
+      gsap.utils.toArray('.section-hd, .testi-hd').forEach(header => {
+        gsap.from(header.children, {
+          y: 26,
+          opacity: 0,
+          duration: 0.7,
+          ease: 'power3.out',
+          stagger: 0.08,
+          scrollTrigger: { trigger: header, start: 'top 88%', once: true },
+        })
+      })
+
+      gsap.from('.section-alt > .col > .eyebrow, .section-alt > .col > .section-h2', {
+        y: 22,
+        opacity: 0,
+        duration: 0.65,
+        ease: 'power3.out',
+        stagger: 0.08,
+        scrollTrigger: { trigger: '.section-alt', start: 'top 86%', once: true },
+      })
+
+      gsap.from('.process-card', {
+        y: 34,
+        opacity: 0,
+        duration: 0.65,
+        ease: 'power3.out',
+        stagger: 0.1,
+        scrollTrigger: { trigger: '.process-grid', start: 'top 86%', once: true },
+      })
+
+      gsap.from('.mech-section', {
+        y: 30,
+        opacity: 0,
+        duration: 0.75,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: '.mech-section', start: 'top 86%', once: true },
+      })
+
+      gsap.from('.cta-inner', {
+        y: 28,
+        scale: 0.985,
+        opacity: 0,
+        duration: 0.75,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: '.cta-section', start: 'top 88%', once: true },
+      })
+    }, root)
+
+    return () => ctx.revert()
+  }, [])
+
+  /* Hero card tilt — pointer only, small enough to stay readable. */
+  useEffect(() => {
+    const art = heroArtRef.current
+    const tilt = heroTiltRef.current
+    if (!art || !tilt) return undefined
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+
+    gsap.set(tilt, { transformPerspective: 1200, transformOrigin: 'center' })
+    const rotateX = gsap.quickTo(tilt, 'rotationX', { duration: 0.6, ease: 'power3.out' })
+    const rotateY = gsap.quickTo(tilt, 'rotationY', { duration: 0.6, ease: 'power3.out' })
+
+    const move = event => {
+      const rect = art.getBoundingClientRect()
+      const x = (event.clientX - rect.left) / rect.width - 0.5
+      const y = (event.clientY - rect.top) / rect.height - 0.5
+      rotateX(-y * 4.5)
+      rotateY(x * 4.5)
+    }
+    const leave = () => { rotateX(0); rotateY(0) }
+
+    art.addEventListener('pointermove', move)
+    art.addEventListener('pointerleave', leave)
+    return () => {
+      art.removeEventListener('pointermove', move)
+      art.removeEventListener('pointerleave', leave)
+      gsap.set(tilt, { rotationX: 0, rotationY: 0 })
+    }
+  }, [])
+
+  /* Service cards get a quiet light that follows the pointer. */
+  useEffect(() => {
+    const root = homeRef.current
+    if (!root) return undefined
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+    const grid = root.querySelector('.svc-grid')
+    if (!grid) return undefined
+
+    const move = event => {
+      const card = event.target.closest?.('.svc-card')
+      if (!card || !grid.contains(card)) return
+      const rect = card.getBoundingClientRect()
+      card.style.setProperty('--mx', `${event.clientX - rect.left}px`)
+      card.style.setProperty('--my', `${event.clientY - rect.top}px`)
+    }
+    const reset = () => {
+      grid.querySelectorAll('.svc-card').forEach(card => {
+        card.style.removeProperty('--mx')
+        card.style.removeProperty('--my')
+      })
+    }
+
+    grid.addEventListener('pointermove', move)
+    grid.addEventListener('pointerleave', reset)
+    return () => {
+      grid.removeEventListener('pointermove', move)
+      grid.removeEventListener('pointerleave', reset)
+      reset()
+    }
+  }, [])
+
   return (
     <>
-      <main>
+      <main className="home-page" ref={homeRef}>
         {/* Hero */}
         <section className="hero">
+          <div className="hero-atmosphere" aria-hidden="true">
+            <span className="hero-grid" />
+            <span className="hero-glow hero-glow-a" />
+            <span className="hero-glow hero-glow-b" />
+            <span className="hero-spark hero-spark-a" />
+            <span className="hero-spark hero-spark-b" />
+            <span className="hero-spark hero-spark-c" />
+          </div>
+          <ShapeWaves
+            aria-hidden="true"
+            className="shape-waves"
+            backgroundColor={dark ? '#050505' : '#f5f5f2'}
+            color={dark ? '#8a8f9a' : '#a3adbc'}
+            hoverColor={dark ? '#ffffff' : '#0b7285'}
+            motionOverride={motionOverride}
+          />
+          <FluxLines
+            aria-hidden="true"
+            colors={dark ? ['#ffffff', '#ffffff', '#ffffff'] : ['#0b7285', '#0b7285', '#0b7285']}
+            glow={2}
+            rimWidth={0.2}
+            lineWidth={1}
+            flowDirection="down"
+            mouseInteraction
+            clickSwirl
+            speed={0.5}
+            scale={1.6}
+            turbulence={1}
+            fluidity={0.1}
+            sharpness={2.5}
+            shimmer={1.5}
+            mouseStrength={1}
+            mouseRadius={0.35}
+            intro
+            lightMode={!dark}
+            motionOverride={motionOverride}
+          />
           <div className="hero-inner">
             <div className="hero-copy">
               <div
@@ -760,26 +1006,55 @@ function Home() {
                 Thoughtful repairs, clear estimates, and updates at every step.
               </p>
               <div className="hero-actions">
-                <Link className="btn btn-primary btn-lg" to="/book">Book a service</Link>
-                <Link className="hero-quiet-link" to="/services">See what we do</Link>
+                <Link className="btn btn-primary btn-lg hero-cta hero-cta-primary" to="/book">
+                  <span className="hero-cta-label">Book a service</span>
+                  <span className="hero-cta-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 12h14" />
+                      <path d="m12 5 7 7-7 7" />
+                    </svg>
+                  </span>
+                </Link>
+                <Link className="btn btn-outline btn-lg hero-cta hero-cta-secondary" to="/services">
+                  <span className="hero-cta-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+                    </svg>
+                  </span>
+                  <span className="hero-cta-label">See what we do</span>
+                </Link>
               </div>
+              {systemPrefersReducedMotion && <button
+                className="hero-motion-toggle"
+                type="button"
+                aria-pressed={motionOverride}
+                onClick={toggleBackgroundMotion}
+              >
+                {motionOverride ? 'Use reduced motion' : 'Enable background motion'}
+              </button>}
             </div>
 
             {/* Right — card stack */}
-            <div className="hero-art">
-              <div className="hero-card">
-                <div className="hero-card-top">
-                  <span className="hero-card-title">Popular services</span>
-                  <span className="hero-card-badge">Workshop services</span>
+            <div className="hero-art" ref={heroArtRef}>
+              <div className="hero-card-tilt" ref={heroTiltRef}>
+                <div className="hero-card">
+                  <div className="hero-card-top">
+                    <span className="hero-card-title">Popular services</span>
+                    <span className="hero-card-badge">Workshop services</span>
+                  </div>
+                  <HeroServicePreview />
                 </div>
-                <HeroServicePreview />
               </div>
             </div>
           </div>
+          <a className="hero-scroll-cue" href="#services" aria-label="Scroll to services">
+            <span>Scroll</span>
+            <span className="hero-scroll-track" aria-hidden="true"><span /></span>
+          </a>
         </section>
 
         {/* Services */}
-        <section className="section">
+        <section className="section" id="services">
           <div className="col">
             <div className="section-hd">
               <div>
@@ -833,7 +1108,13 @@ function Home() {
               <span className="eyebrow">Ready when you are</span>
               <div className="cta-h2">Let's get your bike<br />feeling right.</div>
             </div>
-            <Link className="btn btn-ghost btn-lg" to="/book">Book a service</Link>
+            <Link className="btn btn-ghost btn-lg cta-link" to="/book">
+              Book a service
+              <svg className="cta-link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M7 17 17 7" />
+                <path d="M7 7h10v10" />
+              </svg>
+            </Link>
           </div>
         </section>
       </main>
@@ -1346,22 +1627,19 @@ function newBookingBike() {
 }
 
 function BookingTimePicker({ bike, updateBike }) {
-  const [slots, setSlots] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
   const date = bike.preferredDate || workshopDateKey()
   const serviceIds = bike.serviceIds.join(',')
+  const requestKey = date && serviceIds ? `${date}|${serviceIds}` : ''
+  const [availability, setAvailability] = useState({ requestKey: '', slots: [], error: '' })
+  const isCurrentResult = availability.requestKey === requestKey
+  const slots = isCurrentResult ? availability.slots : []
+  const error = isCurrentResult ? availability.error : ''
+  const loading = Boolean(requestKey) && !isCurrentResult
 
   useEffect(() => {
     let active = true
-    setSlots([])
-    setError('')
-    if (!date || !serviceIds) {
-      setLoading(false)
-      return () => { active = false }
-    }
+    if (!requestKey) return () => { active = false }
 
-    setLoading(true)
     const params = { date }
     const ids = serviceIds.split(',')
     if (ids.length === 1) params.serviceId = ids[0]
@@ -1369,16 +1647,22 @@ function BookingTimePicker({ bike, updateBike }) {
     api.get('/availability', { params })
       .then(({ data }) => {
         if (!active) return
-        setSlots(data.slots || [])
-        if (!data.slots?.length) setError(data.reason || 'No available drop-off times for this date and service selection.')
+        setAvailability({
+          requestKey,
+          slots: data.slots || [],
+          error: data.slots?.length ? '' : data.reason || 'No available drop-off times for this date and service selection.'
+        })
       })
       .catch(err => {
-        if (active) setError(err.response?.data?.error || 'Could not load available drop-off times.')
+        if (active) setAvailability({
+          requestKey,
+          slots: [],
+          error: err.response?.data?.error || 'Could not load available drop-off times.'
+        })
       })
-      .finally(() => { if (active) setLoading(false) })
 
     return () => { active = false }
-  }, [date, serviceIds])
+  }, [date, serviceIds, requestKey])
 
   return <div className="field availability-picker">
     <span className="field-label">Preferred drop-off</span>
@@ -1464,7 +1748,9 @@ function AccountPage({ user }) {
     }
   }
 
+  // This effect starts asynchronous requests; state updates happen only after those requests settle.
   useEffect(() => {
+    // eslint-disable-next-line react/set-state-in-effect
     loadBookings()
   }, [])
 
@@ -2131,7 +2417,8 @@ function AdminCatalog({ section }) {
     } catch (err) { setError(err.response?.data?.error || 'Could not load ' + cfg.label.toLowerCase() + '.') }
     finally { setLoading(false) }
   }
-  useEffect(() => { setItems([]); setModal(null); setNotice(''); load() }, [section]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Reset the section editor before the async catalog request populates the new section.
+  useEffect(() => { setItems([]); setModal(null); setNotice(''); load() }, [section]) // eslint-disable-line react-hooks/exhaustive-deps, react/set-state-in-effect
 
   async function run(action, message) {
     setBusy(true); setError(''); setNotice('')
@@ -2316,6 +2603,8 @@ function AdminBookings() {
     catch (err) { setError(err.response?.data?.error || 'Could not load requests.') }
     finally { setLoading(false) }
   }
+  // Load is an async server sync; it only updates state from the request callbacks.
+  // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => { load() }, [])
 
   async function update(id, status, form) {
@@ -2410,6 +2699,8 @@ function AdminPayments() {
       setError(err.response?.data?.error || 'Could not load payments.')
     }
   }
+  // Load is an async server sync; it only updates state from the request callbacks.
+  // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => { load() }, [])
 
   async function verify(id, isGroup = false) {
@@ -2509,6 +2800,8 @@ function AdminAvailability() {
       setError('')
     } catch (err) { setError(err.response?.data?.error || 'Could not load availability settings.') }
   }
+  // Load is an async server sync; it only updates state from the request callbacks.
+  // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => { load() }, [])
 
   async function saveSchedule(event, schedule) {
@@ -2792,11 +3085,12 @@ function AppShell() {
   return (
     <>
       <CursorEffects />
+      <ScrollProgress />
       <Header user={user} onLogout={logout} dark={dark} onToggleTheme={() => setDark(current => !current)} />
       <ScrollManager />
       <RouteStage>
       <Routes>
-        <Route path="/"         element={<Home />} />
+        <Route path="/"         element={<Home dark={dark} />} />
         <Route path="/services" element={<ServicesPage />} />
         <Route path="/login"    element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/account'} /> : <AuthPage mode="login"    onSignedIn={setUser} />} />
         <Route path="/register" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/account'} /> : <AuthPage mode="register" onSignedIn={setUser} />} />

@@ -49,8 +49,7 @@ export function Footer() {
         <Link className="brand ftr-brand" to="/">
           <span className="brand-icon"><WrenchIcon /></span>
           <span>
-            <span className="brand-name">Spokes</span>
-            <small className="brand-sub">Zamboanga City</small>
+            <small className="brand-sub"></small>
           </span>
         </Link>
         <div className="ftr-right">

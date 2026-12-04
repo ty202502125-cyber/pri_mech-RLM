@@ -6,6 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#202726" />
     <meta name="description" content="Book bicycle service, follow repair updates, and connect with your local mechanic." />
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem('sw-theme') === 'dark' ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (error) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
     <title>Spokes | Bicycle Workshop</title>
   </head>
   <body>

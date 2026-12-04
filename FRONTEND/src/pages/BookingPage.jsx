@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { gsap } from 'gsap'
 import api from '../services/api'
@@ -13,7 +13,6 @@ export default function BookingPage({ user }) {
   const [error, setError]   = useState('')
   const [success, setSuccess] = useState('')
   const [busy, setBusy]     = useState(false)
-  const formRef = useRef(null)
 
   // Form card entrance animation
   useEffect(() => {

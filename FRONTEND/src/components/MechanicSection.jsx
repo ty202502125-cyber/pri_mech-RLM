@@ -87,6 +87,50 @@ export default function MechanicSection() {
     }
   }, [])
 
+  // Hanging ID interactive swinging physics on mouse move
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return
+
+    const card = document.getElementById('mech-id-card')
+    if (!card) return
+
+    const handleMouseMove = (e) => {
+      const rect = card.getBoundingClientRect()
+      const centerX = rect.left + rect.width / 2
+      const centerY = rect.top + rect.height / 2
+      const dx = e.clientX - centerX
+      const dy = e.clientY - centerY
+      const distance = Math.sqrt(dx * dx + dy * dy)
+
+      if (distance < 350) {
+        const tiltX = (dy / 12) * -1
+        const tiltY = (dx / 12)
+        const swing = (dx / 18)
+        gsap.to(card, {
+          rotation: swing,
+          x: tiltY,
+          y: tiltX,
+          duration: 0.4,
+          ease: 'power2.out'
+        })
+      } else {
+        gsap.to(card, {
+          rotation: -1.2,
+          x: 0,
+          y: 0,
+          duration: 0.6,
+          ease: 'elastic.out(1, 0.4)'
+        })
+      }
+    }
+
+    window.addEventListener('mousemove', handleMouseMove, { passive: true })
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove)
+    }
+  }, [])
+
   return (
     <section className="mech-section" id="mechanic">
       <div className="mech-col">
@@ -94,14 +138,25 @@ export default function MechanicSection() {
         <h2 className="section-h2">Your mechanic.</h2>
 
         <div className="mech-bio-grid">
-          <div className="mech-photo-stack">
-            <img
-              src={MECHANIC.photo}
-              alt={`${MECHANIC.name} — mechanic at Spokes`}
-              className="mech-portrait"
-              onError={e => { e.currentTarget.parentElement.dataset.imageError = 'true' }}
-            />
-            <div className="mech-portrait-fallback">MR</div>
+          {/* Interactive Hanging Mechanic ID Card */}
+          <div className="mech-id-card" id="mech-id-card">
+            <div className="mech-id-lanyard" />
+            <div className="mech-id-punch" />
+            <div className="mech-id-brand">Spokes ID</div>
+            <div className="mech-id-photo-frame">
+              <img
+                src={MECHANIC.photo}
+                alt={`${MECHANIC.name} — mechanic at Spokes`}
+                className="mech-id-photo"
+                onError={e => { e.currentTarget.parentElement.dataset.imageError = 'true' }}
+              />
+              <div className="mech-portrait-fallback">MR</div>
+            </div>
+            <div className="mech-id-meta">
+              <div className="mech-id-name">{MECHANIC.name}</div>
+              <div className="mech-id-role">{MECHANIC.role}</div>
+              <span className="mech-id-label">Master Technician</span>
+            </div>
           </div>
 
           <div className="mech-info" id="mechanic-owner">
@@ -147,7 +202,6 @@ export default function MechanicSection() {
                 </a>
               </figure>
             ))}
-            {!displayBuilds.length && <p className='muted'>Featured builds will appear here when the mechanic publishes them.</p>}
           </div>
         </div>
 
@@ -187,5 +241,3 @@ export default function MechanicSection() {
     </section>
   )
 }
-
-/* ── Testimonials ─────────────────────────────────────────── */
