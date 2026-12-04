@@ -80,8 +80,8 @@ function ServiceCarousel({ services }) {
   }))
 
   const cardWidth = containerWidth
-    ? Math.min(240, Math.max(140, Math.round(containerWidth / 3.4)))
-    : 220
+    ? Math.min(448, Math.max(256, Math.round(containerWidth / 1.9)))
+    : 400
 
   return (
     <div className="svc-carousel" ref={containerRef}>

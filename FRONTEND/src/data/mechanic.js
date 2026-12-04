@@ -15,9 +15,9 @@ export const MECHANIC = {
     { src: featuredBikeBuild, alt: 'Mechanic’s featured bicycle build', caption: 'Build photo 3' },
     { src: featuredBikeBuild, alt: 'Mechanic’s featured bicycle build', caption: 'Build photo 4' },
   ],
-  bio: `I've been wrenching on bicycles for over twelve years — road bikes, mountain bikes, city commuters, and everything in between. I started Spokes because riders deserved a shop where every bike gets the same careful attention, not just the expensive ones.
+  bio: `For more than four years, I have worked on road bikes, mountain bikes, fixed-gear builds, and everyday commuters. Spokes is built around careful inspections, practical repairs, and clear choices that make sense for your bike and the way you ride.
 
-I'll never recommend a repair you don't need, and I'll always explain what I'm doing before I do it.`,
+You will always know what needs attention, what can wait, and what the next step will cost before work begins.`,
   highlights: [
     { icon: '🔧', val: '12+ years',    sub: 'Professional experience' },
     { icon: '🚴', val: '1,200+',       sub: 'Bicycles serviced'       },

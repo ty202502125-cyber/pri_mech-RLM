@@ -78,7 +78,7 @@ VALUES (
   1,
   'Palluh, Abdallah J.',
   'Head Mechanic & Student',
-  'For more than four years, I have worked on road bikes, mountain bikes, fixed-gear builds, and everyday commuters. I provide practical tune-ups, drivetrain troubleshooting, wheel and tyre work, brake adjustments, and upgrades for different riding styles. Every rider deserves careful attention, clear repair options, and recommendations that fit the bike and the way they ride.',
+  'For more than four years, I have worked on road bikes, mountain bikes, fixed-gear builds, and everyday commuters. Spokes is built around careful inspections, practical repairs, and clear choices that make sense for each bike and the way its rider rides. You will always know what needs attention, what can wait, and what the next step will cost before work begins.',
   JSON_ARRAY(
     JSON_OBJECT('icon', 'wrench', 'val', '4+ years', 'sub', 'Professional experience'),
     JSON_OBJECT('icon', 'bike', 'val', '200+', 'sub', 'Bicycles serviced'),

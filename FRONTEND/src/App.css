@@ -246,8 +246,8 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
 .muted { color: var(--ink-3); font-size: 14px; }
 
 /* Services carousel — responsive height instead of a fixed 460px shell */
-.svc-carousel { position: relative; width: 100%; height: clamp(320px, 48vh, 460px); }
-@media (max-width: 640px) { .svc-carousel { height: 320px; } }
+.svc-carousel { position: relative; width: 100%; height: clamp(512px, 77vh, 736px); }
+@media (max-width: 640px) { .svc-carousel { height: 512px; } }
 
 /* Process */
 .process-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 20px; margin-top: 48px; }
@@ -1538,6 +1538,31 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
   opacity: 1;
 }
 .mech-id-card.mech-photo-stack:hover .mech-id-photo { transform: none; filter: none; }
+
+/* Public profile image scale: let the mechanic and the bikes carry more visual weight. */
+.mech-bio-grid { grid-template-columns: minmax(360px, .96fr) minmax(0, 1.04fr); gap: 52px; }
+.mech-id-card { max-width: 430px; padding-inline: 20px; }
+.mech-id-card .mech-id-photo-frame { aspect-ratio: 1 / 1.04; }
+.mech-id-card .mech-id-name { font-size: 20px; }
+.mech-build-image { aspect-ratio: 16 / 11; }
+.mech-bike-wrap { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
+.specialty-deck .specialty-deck-card .specialty-media { min-height: 250px; }
+.specialty-deck .specialty-deck-card .specialty-media .expertise-photo,
+.specialty-deck .specialty-deck-card .portfolio-image-frame { min-height: 250px; }
+.specialty-deck .specialty-deck-card .portfolio-image-element { object-fit: cover; }
+
+@media (max-width: 900px) {
+  .mech-bio-grid { grid-template-columns: minmax(300px, 430px) 1fr; gap: 32px; }
+}
+
+@media (max-width: 720px) {
+  .mech-bio-grid { grid-template-columns: 1fr; }
+  .mech-id-card { max-width: 460px; }
+  .mech-bike-wrap { grid-template-columns: 1fr; }
+  .specialty-deck .specialty-deck-card .specialty-media,
+  .specialty-deck .specialty-deck-card .specialty-media .expertise-photo,
+  .specialty-deck .specialty-deck-card .portfolio-image-frame { min-height: 220px; }
+}
 
 /* ── Hanging ID animations; picture itself stays static ─────── */
 @keyframes mech-id-sway {

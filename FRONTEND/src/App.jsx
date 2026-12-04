@@ -191,7 +191,7 @@ function Footer() {
         </div>
       </div>
       <div className="ftr-bottom">
-        <span>Professional bicycle repairs with honest, careful service.</span>
+        <span>Careful bicycle repairs, clear options, and a better ride home.</span>
         <span>© {CURRENT_YEAR} Palluh, Abdallah J. · By appointment</span>
       </div>
     </footer>
@@ -659,7 +659,7 @@ function MechanicSection() {
                 <div><div className='mech-name'>{profile.full_name}</div><div className='mech-role'>{profile.role}</div></div>
                 <div className={'mech-avail ' + (bookingEnabled === true ? 'is-open' : bookingEnabled === false ? 'is-paused' : 'is-checking')}><span className='mech-avail-dot' aria-hidden='true' /><span><strong>{bookingEnabled === true ? 'Accepting bookings' : bookingEnabled === false ? 'Bookings paused' : 'Checking availability'}</strong><small>{bookingEnabled === true ? 'New service requests are welcome' : bookingEnabled === false ? 'Please check back soon' : 'Availability updates automatically'}</small></span></div>
               </div>
-              <p className='mech-bio-text'>{profile.bio}</p>
+              <p className='mech-bio-text'>{profile.bio || 'Spokes provides practical bicycle service for road bikes, mountain bikes, fixed-gear builds, and everyday commuters. Every repair starts with a careful inspection, a clear explanation, and options that fit the way you ride.'}</p>
               {jsonArray(profile.highlights).length > 0 && (
                 <div className='mech-highlights' aria-label='Workshop highlights'>
                   {jsonArray(profile.highlights).map((highlight, index) => {
@@ -704,7 +704,7 @@ function MechanicSection() {
           <p>Mechanic profile details are not configured yet.</p>
         </div>}
         <section className='mech-builds'>
-          <div className='mech-builds-head'><div><h3 className='mech-block-h'>Featured bike builds</h3><p className='mech-builds-note'>Workshop builds published by the mechanic.</p></div><span className='mech-build-count'>{builds.length} {builds.length === 1 ? 'build' : 'builds'}</span></div>
+          <div className='mech-builds-head'><div><h3 className='mech-block-h'>Featured bike builds</h3><p className='mech-builds-note'>A closer look at bikes prepared, tuned, and finished in the workshop.</p></div><span className='mech-build-count'>{builds.length} {builds.length === 1 ? 'build' : 'builds'}</span></div>
           <div className='mech-bike-wrap' key={`builds-${shuffleTick}`}>{displayBuilds.map(build => <article className='mech-build-card' key={build.id}><div className='mech-build-image'><PortfolioImage className='mech-bike-img' src={mediaUrl(build.image_url)} alt={build.title} /></div><div className='mech-bike-details'><h4>{build.title}</h4><p>Owner: <strong>{build.owner_name}</strong></p>{build.social_url && <a className='mech-owner-link' href={build.social_url} target='_blank' rel='noreferrer'>View owner socials</a>}</div></article>)}{!displayBuilds.length && <p className='muted'>Featured builds will appear here when the mechanic publishes them.</p>}</div>
         </section>
         <div className='mech-creds'>
