@@ -155,33 +155,54 @@ function Header({ user, onLogout, dark, onToggleTheme }) {
 
 /* ── Footer ───────────────────────────────────────────────── */
 function Footer() {
-  const contact = {
-    email: 'abdallahpalluh@gmail.com',
-    phone: '+63 953 045 0592',
-    instagram: '', // paste your Instagram URL here to show the link
-    facebook: 'https://www.facebook.com/legends.hub.7/',
-  }
-  const year = CURRENT_YEAR
+  const socials = [
+    { label: 'Instagram', href: 'https://www.instagram.com/legends.hub.7/', cta: 'Visit' },
+    { label: 'Facebook', href: 'https://www.facebook.com/legends.hub.7/', cta: 'Visit' },
+  ]
   return (
     <footer className="ftr">
       <div className="ftr-inner">
-        <div className="ftr-brand">
-          <span className="ftr-brand-icon"><WrenchIcon /></span>
-          <span className="ftr-brand-sub"></span>
-        </div>
-        <div className="ftr-contact">
-          <strong>Get in touch</strong>
-          <div className="ftr-contact-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))' }}>
-            <a className="ftr-highlight" href={`mailto:${contact.email}`}><span>Email</span><strong>{contact.email}</strong></a>
-            <a className="ftr-highlight" href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}><span>Phone</span><strong>{contact.phone}</strong></a>
-            {contact.instagram && <a className="ftr-highlight" href={contact.instagram} target="_blank" rel="noreferrer"><span>Instagram</span><strong>View profile &#8599;</strong></a>}
-            <a className="ftr-highlight" href={contact.facebook} target="_blank" rel="noreferrer"><span>Facebook</span><strong>View page &#8599;</strong></a>
+        <div className="ftr-identity">
+          <div className="ftr-credentials">
+            <strong>Palluh, Abdallah J.</strong>
+            <span>Head Mechanic &amp; Student</span>
           </div>
         </div>
-        <div className="ftr-bottom">
-          <span>© {year} All rights reserved</span>
-          <span>By appointment only</span>
+        <div className="ftr-contact">
+          <span className="ftr-kicker">Talk to the mechanic</span>
+          <div className="ftr-contact-links">
+          <a className="ftr-email" href="mailto:abdallahpalluh@gmail.com">
+            <span className="ftr-email-icon" aria-hidden="true">@</span>
+            <span>
+              <small>Gmail</small>
+              <strong>abdallahpalluh@gmail.com</strong>
+            </span>
+            <span className="ftr-arrow" aria-hidden="true">↗</span>
+          </a>
+          <a className="ftr-email" href="tel:+639530450592">
+            <span className="ftr-email-icon" aria-hidden="true">☎</span>
+            <span>
+              <small>Phone</small>
+              <strong>+63 953 045 0592</strong>
+            </span>
+            <span className="ftr-arrow" aria-hidden="true">↗</span>
+          </a>
+          {socials.map(s => (
+            <a className="ftr-email" key={s.label} href={s.href} target="_blank" rel="noreferrer">
+              <span className="ftr-email-icon" aria-hidden="true">◎</span>
+              <span>
+                <small>{s.label}</small>
+                <strong>{s.cta} profile</strong>
+              </span>
+              <span className="ftr-arrow" aria-hidden="true">↗</span>
+            </a>
+          ))}
+          </div>
         </div>
+      </div>
+      <div className="ftr-bottom">
+        <span>Professional bicycle repairs with honest, careful service.</span>
+        <span>© {CURRENT_YEAR} Palluh, Abdallah J. · By appointment</span>
       </div>
     </footer>
   )

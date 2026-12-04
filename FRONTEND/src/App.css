@@ -449,13 +449,33 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
 .cta-inner::after { content: ""; position: absolute; inset: auto -10% -60% auto; width: 280px; height: 280px; border-radius: 50%; background: radial-gradient(circle, rgba(154,230,255,.18), transparent 68%); pointer-events: none; }
 .cta-h2 { font-size: clamp(2rem, 4.5vw, 3.5rem); max-width: 12ch; margin-bottom: 12px; }
 .cta-sub { font-size: 16px; color: var(--ink-2); max-width: 44ch; line-height: 1.7; }
-.ftr { position: relative; padding: 64px 0 40px; border-top: 1px solid var(--line); background: rgba(5, 5, 5, 0.85); backdrop-filter: blur(12px); color: var(--ink); z-index: 10; }
+.ftr { position: relative; padding: 72px 0 24px; border-top: 1px solid var(--line); background: linear-gradient(180deg, rgba(5, 5, 5, .94), rgba(5, 5, 5, .78)); backdrop-filter: blur(16px); color: var(--ink); z-index: 10; }
 [data-theme="light"] .ftr { background: rgba(255, 255, 255, 0.9); border-top-color: rgba(0, 0, 0, 0.08); }
-.ftr-inner { display: flex; justify-content: space-between; align-items: center; gap: 32px; width: min(1200px, calc(100% - 48px)); margin-inline: auto; }
+.ftr-inner { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(360px, .85fr); align-items: start; gap: clamp(40px, 8vw, 112px); width: min(1200px, calc(100% - 48px)); margin-inline: auto; }
+.ftr-identity { min-width: 0; }
+.ftr-brand { align-items: flex-start; }
+.ftr-brand .brand-icon { width: 48px; height: 48px; border-radius: 14px; color: var(--accent-2); background: linear-gradient(145deg, rgba(154,230,255,.16), rgba(255,255,255,.03)); border-color: rgba(154,230,255,.24); }
+.ftr-brand .brand-name { font-size: 1.35rem; }
+.ftr-credentials { margin: 0; padding-left: 20px; border-left: 1px solid rgba(154,230,255,.28); }
+.ftr-credentials strong { display: block; font-family: var(--serif); font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.04em; line-height: 1.1; }
+.ftr-credentials span { display: block; margin-top: 6px; color: var(--accent-2); font-size: 13px; font-weight: 700; }
+.ftr-credentials p { max-width: 54ch; margin-top: 14px; color: var(--ink-3); font-size: 13px; line-height: 1.65; }
 .ftr-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.ftr-kicker { display: block; margin-bottom: 12px; color: var(--ink-3); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.ftr-contact { min-width: 0; }
+.ftr-contact-links { display: grid; gap: 10px; }
+.ftr-email { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 16px 18px; border: 1px solid rgba(154,230,255,.25); border-radius: 14px; background: linear-gradient(135deg, rgba(154,230,255,.1), rgba(255,255,255,.035)); text-decoration: none; transition: transform .25s var(--ease), border-color .25s, background .25s; }
+.ftr-email:hover { transform: translateY(-2px); border-color: rgba(154,230,255,.58); background: linear-gradient(135deg, rgba(154,230,255,.16), rgba(255,255,255,.05)); }
+.ftr-email-icon { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 9px; background: var(--accent-2); color: #061014; font-size: 18px; font-weight: 800; }
+.ftr-email small, .ftr-email strong { display: block; }
+.ftr-email small { margin-bottom: 2px; color: var(--ink-3); font-size: 11px; font-weight: 700; }
+.ftr-email strong { color: var(--ink); font-size: 14px; overflow-wrap: anywhere; }
+.ftr-arrow { margin-left: auto; color: var(--accent-2); font-size: 18px; }
 @media (max-width: 768px) {
-  .ftr-inner { flex-direction: column; align-items: flex-start; gap: 20px; }
+  .ftr { padding-top: 52px; }
+  .ftr-inner { grid-template-columns: 1fr; gap: 40px; }
   .ftr-right { align-items: flex-start; }
+  .ftr-credentials { margin-left: 0; }
 }
 .ftr-brand-name { display: block; font-family: var(--serif); font-size: 1.5rem; font-weight: 650; letter-spacing: -.03em; margin-bottom: 8px; }
 .ftr-brand p, .ftr-note { font-size: 14px; line-height: 1.7; color: var(--ink-2); max-width: 42ch; }
@@ -471,6 +491,18 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
 .ftr-highlight span { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 .ftr-highlight strong { font-size: 14px; color: var(--ink); word-break: break-word; }
 .ftr-bottom { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 16px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-3); }
+.ftr-socials { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+.ftr-socials a { display: inline-flex; align-items: center; gap: 10px; color: var(--ink-2); font-size: 13px; text-decoration: none; transition: color .2s; }
+.ftr-socials a:hover { color: var(--accent-2); }
+.ftr-socials a strong { color: var(--ink-3); font-size: 12px; font-weight: 700; }
+.ftr-bottom { display: flex; justify-content: space-between; gap: 16px; width: min(1200px, calc(100% - 48px)); margin: 56px auto 0; padding-top: 18px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 12px; }
+
+@media (max-width: 768px) {
+  .ftr-bottom { flex-direction: column; gap: 6px; }
+}
+
+/* ── Footer highlights ───────────────────────────────────── */
+.ftr-highlights { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-top: 24px; }
 
 /* ── harvested from base design (completing unfinished merge) ── */
 .mech-hl-sub { font-family: var(--mono); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }

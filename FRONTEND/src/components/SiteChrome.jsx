@@ -43,6 +43,10 @@ export function Header({ user, onLogout }) {
 
 /* ── Footer ───────────────────────────────────────────────── */
 export function Footer() {
+  const socials = [
+    { label: 'Instagram', href: 'https://www.instagram.com/legends.hub.7/', cta: 'Visit' },
+    { label: 'Gmail', href: 'mailto:abdallahpalluh@gmail.com', cta: 'Write' },
+  ]
   return (
     <footer className="ftr">
       <div className="ftr-inner">
@@ -53,8 +57,14 @@ export function Footer() {
           </span>
         </Link>
         <div className="ftr-right">
-          <span>Service by appointment only</span>
-          <span>Thoughtful repairs. More miles together.</span>
+          <div className="ftr-socials">
+            {socials.map(s => (
+              <a key={s.label} href={s.href} target="_blank" rel="noreferrer">
+                <span>{s.label}</span>
+                <strong>{s.cta} &#8599;</strong>
+              </a>
+            ))}
+          </div>
         </div>
       </div>
     </footer>
