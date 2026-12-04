@@ -449,8 +449,8 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
 .cta-inner::after { content: ""; position: absolute; inset: auto -10% -60% auto; width: 280px; height: 280px; border-radius: 50%; background: radial-gradient(circle, rgba(154,230,255,.18), transparent 68%); pointer-events: none; }
 .cta-h2 { font-size: clamp(2rem, 4.5vw, 3.5rem); max-width: 12ch; margin-bottom: 12px; }
 .cta-sub { font-size: 16px; color: var(--ink-2); max-width: 44ch; line-height: 1.7; }
-.ftr { position: relative; padding: 72px 0 24px; border-top: 1px solid var(--line); background: linear-gradient(180deg, rgba(5, 5, 5, .94), rgba(5, 5, 5, .78)); backdrop-filter: blur(16px); color: var(--ink); z-index: 10; }
-[data-theme="light"] .ftr { background: rgba(255, 255, 255, 0.9); border-top-color: rgba(0, 0, 0, 0.08); }
+.ftr { position: relative; padding: 72px 0 24px; border-top: 1px solid var(--line); background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 94%, transparent), color-mix(in srgb, var(--bg) 78%, transparent)); backdrop-filter: blur(16px); color: var(--ink); z-index: 10; }
+[data-theme="light"] .ftr { background: color-mix(in srgb, var(--bg) 90%, transparent); border-top-color: var(--line); }
 .ftr-inner { display: grid; grid-template-columns: 1fr; align-items: start; gap: 32px; width: min(1200px, calc(100% - 48px)); margin-inline: auto; }
 .ftr-identity { min-width: 0; }
 .ftr-brand { align-items: flex-start; }
@@ -466,7 +466,8 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
 .ftr-contact-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .ftr-email { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 16px 18px; border: 1px solid rgba(154,230,255,.25); border-radius: 14px; background: linear-gradient(135deg, rgba(154,230,255,.1), rgba(255,255,255,.035)); text-decoration: none; transition: transform .25s var(--ease), border-color .25s, background .25s; }
 .ftr-email:hover { transform: translateY(-2px); border-color: rgba(154,230,255,.58); background: linear-gradient(135deg, rgba(154,230,255,.16), rgba(255,255,255,.05)); }
-.ftr-email-icon { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 9px; background: var(--accent-2); color: #061014; font-size: 18px; font-weight: 800; }
+.ftr-email-icon { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 9px; background: var(--accent-2); color: var(--bg); font-size: 18px; font-weight: 800; }
+.ftr-email-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ftr-email small, .ftr-email strong { display: block; }
 .ftr-email small { margin-bottom: 2px; color: var(--ink-3); font-size: 11px; font-weight: 700; }
 .ftr-email strong { color: var(--ink); font-size: 14px; overflow-wrap: anywhere; }
