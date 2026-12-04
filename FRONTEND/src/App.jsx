@@ -5,6 +5,8 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import api from './services/api'
 import RepairWorkspace from './components/RepairWorkspace'
+import ServiceList from './components/ServiceList'
+import { useServices } from './hooks/useServices'
 import useEmblaCarousel, { CarouselDots, CarouselCounter } from '@animate-ui/react/primitives/carousel'
 import ShapeWaves from './ShapeWaves'
 import FluxLines from './FluxLines'
@@ -55,28 +57,6 @@ const ANIMATION_CONFIG = {
   cursorSpotlight: true,
   shuffleEnabled: true,
   shuffleIntervalMs: 4500,
-}
-
-function useReveal() {
-  const ref = useRef(null)
-  useEffect(() => {
-    const node = ref.current
-    if (!node) return undefined
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduced) { node.classList.add('is-visible'); return undefined }
-    const obs = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) { node.classList.add('is-visible'); obs.disconnect() }
-    }, { threshold: 0.14, rootMargin: '0px 0px -8% 0px' })
-    obs.observe(node)
-    return () => obs.disconnect()
-  }, [])
-  return ref
-}
-
-function Reveal({ as: Tag = 'div', className = '', delay = 0, children, ...props }) {
-  const ref = useReveal()
-  const cls = ['reveal', delay ? `reveal-delay-${delay}` : '', className].filter(Boolean).join(' ')
-  return <Tag ref={ref} className={cls} {...props}>{children}</Tag>
 }
 
 /* ── Wrench icon ──────────────────────────────────────────── */
@@ -313,30 +293,17 @@ function ScrollProgress() {
 }
 
 /* ── Service list ─────────────────────────────────────────── */
-function ServiceList() {
-  const [services, setServices] = useState([])
-  const [error, setError]       = useState('')
-  useEffect(() => {
-    api.get('/services')
-      .then(({ data }) => setServices(data.services))
-      .catch(() => setError('Could not load services. Check that the API and database are running.'))
-  }, [])
-  return (
-    <div className="svc-grid">
-      {services.map((s, i) => (
-        <Reveal as="article" className="svc-card" key={s.id} delay={i % 3}>
-          <span className="svc-name">{s.name}</span>
-          <p className="svc-desc">{s.description}</p>
-          <div className="svc-foot">
-            <span className="svc-price">From {money(s.starting_price)}</span>
-            <span className="svc-dur">{s.estimated_minutes} min</span>
-          </div>
-        </Reveal>
-      ))}
-      {error && <p className="inline-err">{error}</p>}
-      {!error && !services.length && <p className="muted">Loading services…</p>}
+function HeroServicePreview() {
+  const { services, error, loading } = useServices()
+  if (error) return <p className="hero-service-empty">{error}</p>
+  if (loading) return <p className="hero-service-empty">Loading services…</p>
+  if (!services.length) return <p className="hero-service-empty">Explore workshop services for current options and pricing.</p>
+  return services.slice(0, 4).map(service => (
+    <div className="hero-svc-row" key={service.id}>
+      <span className="hero-svc-name">{service.name}</span>
+      <span className="hero-svc-price">From {money(service.starting_price)}</span>
     </div>
-  )
+  ))
 }
 
 const BIKE_CATEGORIES = ['Road bike', 'Mountain bike', 'Gravel bike', 'City / commuter bike','Fixed gear', 'Folding bike', 'Other']
@@ -769,22 +736,6 @@ function Testimonials() {
   )
 }
 
-function HeroServicePreview() {
-  const [services, setServices] = useState([])
-  useEffect(() => {
-    api.get('/services')
-      .then(({ data }) => setServices((data.services || []).slice(0, 4)))
-      .catch(() => setServices([]))
-  }, [])
-  if (!services.length) return <p className="hero-service-empty">Explore workshop services for current options and pricing.</p>
-  return services.map(service => (
-    <div className="hero-svc-row" key={service.id}>
-      <span className="hero-svc-name">{service.name}</span>
-      <span className="hero-svc-price">From {money(service.starting_price)}</span>
-    </div>
-  ))
-}
-
 /* One orchestrated scroll moment: words cross a trigger line and turn on in
    reading order. Reduced motion shows the finished line immediately. */
 function TaglineReveal({ text }) {
@@ -1094,7 +1045,7 @@ function Home({ dark }) {
               </div>
               <Link className="text-link" to="/services">View all services</Link>
             </div>
-            <ServiceList />
+            <ServiceList variant="carousel" />
           </div>
         </section>
 
@@ -1503,9 +1454,14 @@ function Guard({ user, role, children }) {
 
 /* ── Booking page ─────────────────────────────────────────── */
 function BookingPage({ user }) {
+  const [searchParams] = useSearchParams()
+  const preselectedService = searchParams.get('service') || ''
   const [services, setServices] = useState([])
   const [bicycles, setBicycles] = useState([])
-  const [bikes, setBikes] = useState([newBookingBike()])
+  const [bikes, setBikes] = useState(() => {
+    const bike = newBookingBike()
+    return preselectedService ? [{ ...bike, serviceIds: [preselectedService] }] : [bike]
+  })
   const [paymentChoice, setPaymentChoice] = useState('together')
   const [error, setError]   = useState('')
   const [success, setSuccess] = useState('')

@@ -899,7 +899,9 @@ const CircularCarousel = ({
         <div className={`circular-carousel__caption${captionPosition === 'top' ? ' circular-carousel__caption--top' : ''}`} aria-hidden="true">
           <span key={active} className="circular-carousel__title">
             {current.title || current.alt}
+            {current.description && <span className="circular-carousel__description">{current.description}</span>}
             {current.subtitle && <span className="circular-carousel__subtitle">{current.subtitle}</span>}
+            {current.duration && <span className="circular-carousel__duration">{current.duration}</span>}
           </span>
           <span className="circular-carousel__count">
             <Digits value={active + 1} />

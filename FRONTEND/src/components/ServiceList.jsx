@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
-import api from '../services/api'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { money } from '../utils/formatters'
+import { useServices } from '../hooks/useServices'
 import CircularCarousel from './CircularCarousel'
 
 const CAROUSEL_IMAGES = [
@@ -16,38 +17,79 @@ const CAROUSEL_IMAGES = [
   'photo-1511818966892-d7d671e672a2',
 ]
 
-export default function ServiceList() {
-  const [services, setServices] = useState([])
-  const [error, setError] = useState('')
+function useRevealOnce() {
+  useEffect(() => {
+    const nodes = Array.from(document.querySelectorAll('.svc-grid .reveal'))
+    if (!nodes.length) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      nodes.forEach(node => node.classList.add('is-visible'))
+      return
+    }
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return
+        entry.target.classList.add('is-visible')
+        observer.unobserve(entry.target)
+      })
+    }, { threshold: 0.14, rootMargin: '0px 0px -8% 0px' })
+    nodes.forEach(node => observer.observe(node))
+    return () => observer.disconnect()
+  }, [])
+}
+
+function ServiceGrid({ services }) {
+  useRevealOnce()
+  return (
+    <div className="svc-grid">
+      {services.map((s, i) => (
+        <article className="svc-card reveal" key={s.id} style={{ transitionDelay: `${(i % 3) * 90}ms` }}>
+          <h3 className="svc-name">{s.name}</h3>
+          <p className="svc-desc">{s.description}</p>
+          <div className="svc-foot">
+            <span className="svc-price">From {money(s.starting_price)}</span>
+            <span className="svc-dur">{s.estimated_minutes} min</span>
+          </div>
+          <Link className="svc-book" to={`/book?service=${s.id}`}>
+            Book this service
+          </Link>
+        </article>
+      ))}
+    </div>
+  )
+}
+
+function ServiceCarousel({ services }) {
+  const containerRef = useRef(null)
+  const [containerWidth, setContainerWidth] = useState(0)
 
   useEffect(() => {
-    api.get('/services')
-      .then(({ data }) => setServices(data.services))
-      .catch(() => setError('Could not load services. Check that the API and database are running.'))
+    const node = containerRef.current
+    if (!node) return
+    const observer = new ResizeObserver(([entry]) => setContainerWidth(entry.contentRect.width))
+    observer.observe(node)
+    return () => observer.disconnect()
   }, [])
-
-  if (error) {
-    return <p className="inline-err">{error}</p>
-  }
-
-  if (!services.length) {
-    return <p className="muted">Loading services…</p>
-  }
 
   const items = services.map((s, i) => ({
     src: `https://images.unsplash.com/${CAROUSEL_IMAGES[i % CAROUSEL_IMAGES.length]}?w=900&q=80&auto=format&fit=crop`,
     alt: s.name,
     title: s.name,
-    subtitle: `From ${money(s.starting_price)} · ${s.estimated_minutes} min`,
+    description: s.description || 'Adjustment and inspection of key bicycle systems; may require inspection.',
+    subtitle: `From ${money(s.starting_price)}`,
+    duration: `${s.estimated_minutes} min`,
   }))
 
+  const cardWidth = containerWidth
+    ? Math.min(240, Math.max(140, Math.round(containerWidth / 3.4)))
+    : 220
+
   return (
-    <div style={{ width: '100%', height: 460, position: 'relative' }}>
+    <div className="svc-carousel" ref={containerRef}>
       <CircularCarousel
         items={items}
         preset="cylinder"
         intro="rise"
-        cardWidth={220}
+        cardWidth={cardWidth}
         aspectRatio={1}
         autoplay="drift"
         interval={4}
@@ -60,4 +102,16 @@ export default function ServiceList() {
       />
     </div>
   )
+}
+
+export default function ServiceList({ variant = 'grid' }) {
+  const { services, error, loading } = useServices()
+
+  if (error) return <p className="inline-err">{error}</p>
+  if (loading) return <p className="muted">Loading services…</p>
+  if (!services.length) return <p className="muted">No services listed yet.</p>
+
+  return variant === 'carousel'
+    ? <ServiceCarousel services={services} />
+    : <ServiceGrid services={services} />
 }
