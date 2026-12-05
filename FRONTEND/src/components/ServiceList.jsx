@@ -43,8 +43,9 @@ function ServiceGrid({ services }) {
     <div className="svc-grid">
       {services.map((s, i) => (
         <article className="svc-card reveal" key={s.id} style={{ transitionDelay: `${(i % 3) * 90}ms` }}>
+          <span className="svc-kicker">{s.requires_inspection ? 'Inspection first' : 'Workshop service'}</span>
           <h3 className="svc-name">{s.name}</h3>
-          <p className="svc-desc">{s.description}</p>
+          <p className="svc-desc">{s.description || 'A careful workshop service with clear recommendations for your bicycle.'}</p>
           <div className="svc-foot">
             <span className="svc-price">From {money(s.starting_price)}</span>
             <span className="svc-dur">{s.estimated_minutes} min</span>
@@ -56,6 +57,12 @@ function ServiceGrid({ services }) {
       ))}
     </div>
   )
+}
+
+function serviceImageUrl(value) {
+  if (!value || /^https?:\/\//i.test(value) || !value.startsWith('/uploads/')) return value
+  const apiOrigin = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/api\/?$/, '')
+  return `${apiOrigin}${value}`
 }
 
 function ServiceCarousel({ services }) {
@@ -71,7 +78,7 @@ function ServiceCarousel({ services }) {
   }, [])
 
   const items = services.map((s, i) => ({
-    src: `https://images.unsplash.com/${CAROUSEL_IMAGES[i % CAROUSEL_IMAGES.length]}?w=900&q=80&auto=format&fit=crop`,
+    src: serviceImageUrl(s.image_url) || `https://images.unsplash.com/${CAROUSEL_IMAGES[i % CAROUSEL_IMAGES.length]}?w=900&q=80&auto=format&fit=crop`,
     alt: s.name,
     title: s.name,
     description: s.description || 'Adjustment and inspection of key bicycle systems; may require inspection.',
@@ -80,8 +87,8 @@ function ServiceCarousel({ services }) {
   }))
 
   const cardWidth = containerWidth
-    ? Math.min(448, Math.max(256, Math.round(containerWidth / 1.9)))
-    : 400
+    ? Math.min(476, Math.max(270, Math.round(containerWidth / 1.8)))
+    : 420
 
   return (
     <div className="svc-carousel" ref={containerRef}>
@@ -91,11 +98,13 @@ function ServiceCarousel({ services }) {
         intro="rise"
         cardWidth={cardWidth}
         aspectRatio={1}
-        autoplay="drift"
-        interval={4}
+        autoplay="step"
+        interval={5}
+        pauseOnHover={false}
         speed={14}
         captions
         captionPosition="bottom"
+        cornerRadius={32}
         tilt={-5}
         gap={25}
         focusOnClick

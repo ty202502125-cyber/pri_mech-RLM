@@ -1042,6 +1042,7 @@ function Home({ dark }) {
               <div>
                 <span className="eyebrow">What we can help with</span>
                 <h2 className="section-h2">Services.</h2>
+                <p className="section-lead">Straightforward bicycle care, from quick fixes to complete tune-ups. Choose a service and we’ll help you understand the right next step.</p>
               </div>
               <Link className="text-link" to="/services">View all services</Link>
             </div>
@@ -2334,6 +2335,7 @@ function ServiceForm({ item, busy, onSubmit }) {
     <form className="workspace-form" onSubmit={onSubmit}>
       <label className="field-label">Service name<input name="name" defaultValue={item?.name} required minLength={2} maxLength={120} /></label>
       <label className="field-label">Description<textarea name="description" defaultValue={item?.description} rows={3} required maxLength={2000} /></label>
+      <label className="field-label">{item ? 'Replace service picture' : 'Service picture'} <span className="field-opt">Optional</span><input name="image" type="file" accept="image/jpeg,image/png,image/webp" /><span className="file-input-note">{item ? 'Leave empty to keep the current picture. ' : ''}JPEG, PNG, or WebP · up to 5 MB. This appears in the public service carousel.</span>{item?.image_url && <img className="profile-image-preview service-image-preview" src={mediaUrl(item.image_url)} alt="Current service preview" />}</label>
       <div className="field-row">
         <label className="field-label">Starting price (PHP)<input name="startingPrice" type="number" min="0" step="0.01" defaultValue={item?.starting_price} required /></label>
       </div>
@@ -2373,7 +2375,7 @@ const CATALOG = {
   services: {
     label: 'Services', one: 'Service', list: '/admin/services', admin: '/admin/services', key: 'services', Form: ServiceForm,
     blurb: 'Every service customers can request. Hidden services stay saved but do not appear on the site.',
-    columns: ['Service', 'Description', { label: 'Price', num: true }, { label: 'Time', num: true }, 'Inspection', 'Status', { label: 'Actions', num: true }],
+    columns: ['Photo', 'Service', 'Description', { label: 'Price', num: true }, { label: 'Time', num: true }, 'Inspection', 'Status', { label: 'Actions', num: true }],
   },
   builds: {
     label: 'Featured builds', one: 'Build', list: '/builds', admin: '/admin/builds', key: 'builds', Form: BuildForm,
@@ -2432,6 +2434,8 @@ function AdminCatalog({ section }) {
         estimatedMinutes: durationInMinutes(values, 'estimatedDuration'),
         requiresInspection: values.requiresInspection === 'on',
       }
+      const imageData = await readImage(form)
+      if (imageData) body.imageData = imageData
       ok = item
         ? await run(() => api.put(`${cfg.admin}/${item.id}`, { ...body, isActive: values.isActive === 'on' }), 'Service updated.')
         : await run(() => api.post(cfg.admin, body), 'Service added.')
@@ -2461,6 +2465,7 @@ function AdminCatalog({ section }) {
   let rows = []
   if (section === 'services') rows = items.map(s => (
     <tr key={s.id}>
+      <td>{s.image_url ? <PortfolioImage className="thumb" src={mediaUrl(s.image_url)} alt={s.name} /> : <span className="muted">No image</span>}</td>
       <td><strong>{s.name}</strong></td>
       <td><span className="cell-wrap">{s.description}</span></td>
       <td className="num">{money(s.starting_price)}</td>

@@ -786,14 +786,14 @@ const CircularCarousel = ({
   const label = current ? current.title || current.alt || `Image ${active + 1}` : '';
 
   const renderTile = (item, tile, back, index) => {
+    const r = 'var(--cc-radius)';
+    // Round only the outside edges so the tiled image reads as one picture.
     const strip = back ? tile.total - 1 - tile.index : tile.index;
     const first = strip === 0;
     const last = strip === tile.total - 1;
-    const r = 'var(--cc-radius)';
-    const frameRadius =
-      axis === 'x'
-        ? `${first ? r : 0} ${first ? r : 0} ${last ? r : 0} ${last ? r : 0}`
-        : `${first ? r : 0} ${last ? r : 0} ${last ? r : 0} ${first ? r : 0}`;
+    const frameRadius = axis === 'x'
+      ? `${first ? r : 0} ${first ? r : 0} ${last ? r : 0} ${last ? r : 0}`
+      : `${first ? r : 0} ${last ? r : 0} ${last ? r : 0} ${first ? r : 0}`;
     const offset = back ? along - tile.end : tile.start;
     const size = tile.size;
     const box =
@@ -896,13 +896,15 @@ const CircularCarousel = ({
         </div>
       </div>
       {captions && current && (
-        <div className={`circular-carousel__caption${captionPosition === 'top' ? ' circular-carousel__caption--top' : ''}`} aria-hidden="true">
-          <span key={active} className="circular-carousel__title">
-            {current.title || current.alt}
-            {current.description && <span className="circular-carousel__description">{current.description}</span>}
-            {current.subtitle && <span className="circular-carousel__subtitle">{current.subtitle}</span>}
-            {current.duration && <span className="circular-carousel__duration">{current.duration}</span>}
-          </span>
+        <div className={`circular-carousel__caption${captionPosition === 'top' ? ' circular-carousel__caption--top' : ''}`}>
+          <div key={active} className="circular-carousel__title">
+            <strong className="circular-carousel__service-name">{current.title || current.alt}</strong>
+            {current.description && <div className="circular-carousel__description-wrap"><span className="circular-carousel__description-label">Service details</span><p className="circular-carousel__description">{current.description}</p></div>}
+            <div className="circular-carousel__service-meta">
+              {current.subtitle && <strong className="circular-carousel__subtitle">{current.subtitle}</strong>}
+              {current.duration && <span className="circular-carousel__duration">{current.duration}</span>}
+            </div>
+          </div>
           <span className="circular-carousel__count">
             <Digits value={active + 1} />
             <span className="circular-carousel__slash">/</span>

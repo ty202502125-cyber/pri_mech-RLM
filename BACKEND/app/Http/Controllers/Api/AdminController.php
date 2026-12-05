@@ -12,6 +12,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
@@ -308,8 +310,8 @@ class AdminController extends Controller
 
     public function createService(Request $request): JsonResponse
     {
-        $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:120'], 'description' => ['required', 'string', 'max:2000'], 'startingPrice' => ['required', 'numeric', 'min:0', 'max:10000000'], 'estimatedMinutes' => ['required', 'integer', 'min:1', 'max:1440'], 'requiresInspection' => ['required', 'boolean']]);
-        $id = DB::table('services')->insertGetId(['name' => $data['name'], 'description' => $data['description'], 'starting_price' => $data['startingPrice'], 'estimated_minutes' => $data['estimatedMinutes'], 'requires_inspection' => $data['requiresInspection'], 'is_active' => 1, 'created_at' => now('UTC'), 'updated_at' => now('UTC')]);
+        $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:120'], 'description' => ['required', 'string', 'max:2000'], 'startingPrice' => ['required', 'numeric', 'min:0', 'max:10000000'], 'estimatedMinutes' => ['required', 'integer', 'min:1', 'max:1440'], 'requiresInspection' => ['required', 'boolean'], 'imageData' => ['nullable', 'string']]);
+        $id = DB::table('services')->insertGetId(['name' => $data['name'], 'description' => $data['description'], 'image_url' => isset($data['imageData']) ? $this->storeServiceImage($data['imageData']) : null, 'starting_price' => $data['startingPrice'], 'estimated_minutes' => $data['estimatedMinutes'], 'requires_inspection' => $data['requiresInspection'], 'is_active' => 1, 'created_at' => now('UTC'), 'updated_at' => now('UTC')]);
         $this->audit((int) $request->user()->id, 'service.created', 'service', (string) $id);
 
         return response()->json(['id' => $id], 201);
@@ -317,13 +319,34 @@ class AdminController extends Controller
 
     public function updateService(Request $request, int $id): JsonResponse
     {
-        $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:120'], 'description' => ['required', 'string', 'max:2000'], 'startingPrice' => ['required', 'numeric', 'min:0', 'max:10000000'], 'estimatedMinutes' => ['required', 'integer', 'min:1', 'max:1440'], 'requiresInspection' => ['required', 'boolean'], 'isActive' => ['required', 'boolean']]);
-        $updated = DB::table('services')->where('id', $id)->update(['name' => $data['name'], 'description' => $data['description'], 'starting_price' => $data['startingPrice'], 'estimated_minutes' => $data['estimatedMinutes'], 'requires_inspection' => $data['requiresInspection'], 'is_active' => $data['isActive'], 'updated_at' => now('UTC')]);
+        $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:120'], 'description' => ['required', 'string', 'max:2000'], 'startingPrice' => ['required', 'numeric', 'min:0', 'max:10000000'], 'estimatedMinutes' => ['required', 'integer', 'min:1', 'max:1440'], 'requiresInspection' => ['required', 'boolean'], 'isActive' => ['required', 'boolean'], 'imageData' => ['nullable', 'string']]);
+        $columns = ['name' => $data['name'], 'description' => $data['description'], 'starting_price' => $data['startingPrice'], 'estimated_minutes' => $data['estimatedMinutes'], 'requires_inspection' => $data['requiresInspection'], 'is_active' => $data['isActive'], 'updated_at' => now('UTC')];
+        if (isset($data['imageData'])) $columns['image_url'] = $this->storeServiceImage($data['imageData']);
+        $previousImage = DB::table('services')->where('id', $id)->value('image_url');
+        $updated = DB::table('services')->where('id', $id)->update($columns);
+        if (isset($columns['image_url']) && $previousImage && $previousImage !== $columns['image_url']) $this->deleteServiceImage((string) $previousImage);
         if (! $updated && ! DB::table('services')->where('id', $id)->exists()) {
             return response()->json(['error' => 'Service not found.'], 404);
         }
 
         return response()->json(['message' => 'Service updated.']);
+    }
+
+    private function storeServiceImage(string $imageData): string
+    {
+        if (! preg_match('/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+\/=]+)$/', $imageData, $match)) abort(response()->json(['error' => 'Choose a valid JPEG, PNG, or WebP service image.'], 400));
+        $bytes = base64_decode($match[2], true);
+        $signatures = ['jpeg' => "\xFF\xD8\xFF", 'png' => "\x89PNG\r\n\x1A\n", 'webp' => 'RIFF'];
+        if ($bytes === false || strlen($bytes) < 12 || strlen($bytes) > 5 * 1024 * 1024 || ! str_starts_with($bytes, $signatures[$match[1]])) abort(response()->json(['error' => 'Service images must be valid and no larger than 5 MB.'], 400));
+        $extension = $match[1] === 'jpeg' ? 'jpg' : $match[1];
+        $path = 'services/'.Str::uuid().'.'.$extension;
+        Storage::disk('legacy_uploads')->put($path, $bytes);
+        return '/uploads/'.$path;
+    }
+
+    private function deleteServiceImage(string $url): void
+    {
+        if (str_starts_with($url, '/uploads/')) Storage::disk('legacy_uploads')->delete(substr($url, 9));
     }
 
     public function toggleService(Request $request, int $id): JsonResponse
@@ -339,6 +362,7 @@ class AdminController extends Controller
 
     public function deleteService(int $id): JsonResponse
     {
+        $imageUrl = DB::table('services')->where('id', $id)->value('image_url');
         try {
             $deleted = DB::table('services')->where('id', $id)->delete();
         } catch (QueryException $exception) {
@@ -348,6 +372,7 @@ class AdminController extends Controller
             throw $exception;
         }
 
+        if ($deleted && $imageUrl) $this->deleteServiceImage((string) $imageUrl);
         return $deleted ? response()->json(['message' => 'Service removed.']) : response()->json(['error' => 'Service not found.'], 404);
     }
 
