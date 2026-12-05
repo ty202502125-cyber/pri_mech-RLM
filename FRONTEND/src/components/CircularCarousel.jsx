@@ -281,6 +281,7 @@ const CircularCarousel = ({
     introDone: false,
     holdUntil: 0,
     stepElapsed: 0,
+    stepMark: 0,
     suppressClick: false,
     wheelTimer: 0,
     fit: 1,
@@ -300,7 +301,9 @@ const CircularCarousel = ({
     cardW,
     cardH,
     intro: reduced ? 'none' : intro in INTRO_LENGTH ? intro : 'rise',
-    autoplay: reduced ? 'off' : autoplay,
+    // Step autoplay still advances for reduced-motion users (instantly);
+    // only continuous drift is switched off.
+    autoplay: reduced && autoplay !== 'step' ? 'off' : autoplay,
     speed,
     interval: Math.max(0.5, interval),
     draggable,
@@ -325,6 +328,7 @@ const CircularCarousel = ({
   useEffect(() => {
     stateRef.current.dir = directionSign;
     stateRef.current.stepElapsed = 0;
+    stateRef.current.stepMark = 0;
     wakeRef.current();
   }, [directionSign]);
 
@@ -481,16 +485,30 @@ const CircularCarousel = ({
       }
 
       if (s.autoplay === 'step' && !state.intro && state.introDone) {
-        // Time-based so the 5s countdown can freeze on hover/drag and be
-        // restarted cleanly by any manual interaction.
-        if (!paused) state.stepElapsed += dt;
-        if (state.stepElapsed >= s.interval) {
-          state.stepElapsed = 0;
-          state.target = (state.target ?? nearest(state.angle)) + s.step * state.dir;
+        // Wall-clock based so the 5s cadence survives dropped frames and
+        // rAF throttling. Resets cleanly whenever the user interacts.
+        if (paused) {
+          state.stepMark = 0;
+        } else {
+          if (!state.stepMark) state.stepMark = now;
+          state.stepElapsed = (now - state.stepMark) / 1000;
+          if (state.stepElapsed >= s.interval) {
+            state.stepElapsed = 0;
+            state.stepMark = now;
+            if (s.reduced) {
+              // Respect reduce-motion by jumping straight to the next picture.
+              state.target = null;
+              state.velocity = 0;
+              state.angle = nearest(state.angle) + s.step * state.dir;
+            } else {
+              state.target = (state.target ?? nearest(state.angle)) + s.step * state.dir;
+            }
+          }
         }
         busy = true;
       } else if (s.autoplay !== 'step') {
         state.stepElapsed = 0;
+        state.stepMark = 0;
       }
 
       if (now < state.holdUntil) busy = true;
@@ -591,7 +609,11 @@ const CircularCarousel = ({
         cancelAnimationFrame(raf);
         raf = 0;
         state.last = 0;
-      } else wake();
+      } else {
+        // Restart the 5s window when the tab becomes visible again.
+        state.stepMark = 0;
+        wake();
+      }
     };
 
     const resize = new ResizeObserver(() => {
@@ -618,6 +640,7 @@ const CircularCarousel = ({
       state.velocity = -delta * perPixel * (s.layout.inward ? -1 : 1) * 30;
       state.holdUntil = performance.now() + 1600;
       state.stepElapsed = 0;
+      state.stepMark = 0;
       clearTimeout(state.wheelTimer);
       state.wheelTimer = setTimeout(() => {
         if (settingsRef.current.snap) state.target = nearest(state.angle + state.velocity * 0.12);
@@ -659,6 +682,7 @@ const CircularCarousel = ({
     state.target = target;
     state.holdUntil = performance.now() + 2800;
     state.stepElapsed = 0;
+    state.stepMark = 0;
     wakeRef.current();
   }, []);
 
@@ -669,6 +693,7 @@ const CircularCarousel = ({
     state.target = base - delta * s.step * (s.layout.inward ? -1 : 1);
     state.holdUntil = performance.now() + 2800;
     state.stepElapsed = 0;
+    state.stepMark = 0;
     wakeRef.current();
   }, []);
 
@@ -742,6 +767,7 @@ const CircularCarousel = ({
     setDragging(false);
     state.suppressClick = true;
     state.stepElapsed = 0;
+    state.stepMark = 0;
     const s = settingsRef.current;
     const first = press.samples[0];
     const last = press.samples[press.samples.length - 1];
@@ -799,7 +825,7 @@ const CircularCarousel = ({
 
   const current = list[active] || list[0];
   const label = current ? current.title || current.alt || `Image ${active + 1}` : '';
-  const showProgress = captions && autoplay === 'step' && !reduced;
+  const showProgress = captions && autoplay === 'step';
 
   const renderTile = (item, tile, back, index) => {
     const r = 'var(--cc-radius)';
