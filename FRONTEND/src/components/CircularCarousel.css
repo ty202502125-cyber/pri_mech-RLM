@@ -2,6 +2,16 @@
   --cc-fade: #000000;
   --cc-radius: 12px;
   --cc-inner: 0.4;
+  --cc-panel: linear-gradient(165deg, rgba(18, 24, 33, 0.94), rgba(7, 10, 15, 0.9));
+  --cc-panel-line: rgba(255, 255, 255, 0.14);
+  --cc-panel-ink: #f5f7fb;
+  --cc-panel-muted: rgba(226, 235, 245, 0.76);
+  --cc-panel-accent: var(--accent-2, #9ae6ff);
+  --cc-chip-bg: rgba(255, 255, 255, 0.07);
+  --cc-chip-line: rgba(255, 255, 255, 0.16);
+  --cc-panel-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --cc-track: rgba(255, 255, 255, 0.12);
+  --cc-caption-scrim: rgba(5, 5, 5, 0.92);
   position: relative;
   width: 100%;
   height: 100%;
@@ -11,6 +21,20 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* The description panel follows the site theme toggle. */
+[data-theme='light'] .circular-carousel {
+  --cc-panel: linear-gradient(165deg, rgba(255, 255, 255, 0.96), rgba(243, 246, 248, 0.9));
+  --cc-panel-line: rgba(20, 22, 27, 0.1);
+  --cc-panel-ink: #14161b;
+  --cc-panel-muted: #4c5666;
+  --cc-panel-accent: var(--accent-2, #0b7285);
+  --cc-chip-bg: rgba(11, 114, 133, 0.07);
+  --cc-chip-line: rgba(11, 114, 133, 0.18);
+  --cc-panel-shadow: 0 20px 50px rgba(20, 22, 27, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --cc-track: rgba(20, 22, 27, 0.09);
+  --cc-caption-scrim: rgba(245, 245, 242, 0.94);
 }
 
 .circular-carousel[data-axis='x'] {
@@ -123,115 +147,223 @@
   opacity: var(--cc-inner);
 }
 
+/* Caption — a glass service panel that reads as part of the carousel,
+   not a full-width slab. Every color follows the theme toggle. */
 .circular-carousel__caption {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 22px;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 18px;
-  color: #fff;
-  text-align: center;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 0 18px;
+  color: var(--cc-panel-ink);
+  text-align: left;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(7, 10, 14, .16), rgba(7, 10, 14, .9));
-  border-top: 1px solid rgba(255, 255, 255, .18);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
-  animation: circular-carousel-reveal 900ms ease both;
+  animation: circular-carousel-reveal 700ms ease both;
 }
 
 .circular-carousel__caption--top {
   bottom: auto;
   top: 22px;
+  align-items: flex-start;
+}
+
+.circular-carousel__panel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: min(880px, 100%);
+  padding: 17px 20px 18px;
+  overflow: hidden;
+  background: var(--cc-panel);
+  border: 1px solid var(--cc-panel-line);
+  border-radius: 22px;
+  box-shadow: var(--cc-panel-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+  pointer-events: auto;
+}
+
+/* Thin 5s timer that fills while the carousel waits to advance. */
+.circular-carousel__progress {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  overflow: hidden;
+  background: var(--cc-track);
+}
+
+.circular-carousel__progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--cc-panel-accent);
+  box-shadow: 0 0 14px var(--cc-panel-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
 }
 
 .circular-carousel__title {
   display: flex;
-  width: min(560px, 100%);
-  max-width: 100%;
+  min-width: 0;
+  flex: 1;
   flex-direction: column;
-  align-items: center;
-  gap: 0;
+  gap: 5px;
   font-size: 15px;
   font-weight: 700;
   line-height: 1.35;
-  animation: circular-carousel-title 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: circular-carousel-title 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.circular-carousel__service-name {
-  display: block;
-  color: #fff;
-  font-size: clamp(1.1rem, 2vw, 1.35rem);
-  line-height: 1.15;
-}
-
-.circular-carousel__description {
-  max-width: 52ch;
-  margin: 4px auto 0;
-  color: rgba(255, 255, 255, .9);
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-
-.circular-carousel__description-wrap {
-  width: min(560px, 100%);
-  margin-top: 8px;
-  padding: 9px 14px 10px;
-  text-align: left;
-  background: rgba(6, 10, 15, .55);
-  border: 1px solid rgba(255, 255, 255, .18);
-  border-radius: 18px;
-  overflow: hidden;
-}
-
-.circular-carousel__description-label {
-  display: block;
-  color: #b9efff;
+.circular-carousel__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--cc-panel-accent);
   font-size: 10px;
   font-weight: 800;
-  letter-spacing: .1em;
+  letter-spacing: 0.12em;
   line-height: 1;
   text-transform: uppercase;
 }
 
+.circular-carousel__eyebrow-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.circular-carousel__service-name {
+  display: block;
+  color: var(--cc-panel-ink);
+  font-family: var(--serif, var(--font, inherit));
+  font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+
+.circular-carousel__description {
+  display: -webkit-box;
+  min-height: calc(1.55em * 2);
+  max-width: 64ch;
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--cc-panel-muted);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.55;
+  text-wrap: pretty;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .circular-carousel__service-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 10px;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.circular-carousel__subtitle,
+.circular-carousel__duration {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .circular-carousel__subtitle {
-  color: #b9efff;
-  font-size: 18px;
-  font-weight: 800;
+  color: var(--cc-panel-accent);
+  background: var(--cc-chip-bg);
+  border: 1px solid var(--cc-chip-line);
 }
 
 .circular-carousel__duration {
-  padding: 5px 9px;
-  color: #fff;
-  background: rgba(255, 255, 255, .14);
-  border: 1px solid rgba(255, 255, 255, .28);
+  color: var(--cc-panel-ink);
+  background: var(--cc-chip-bg);
+  border: 1px solid var(--cc-chip-line);
+}
+
+.circular-carousel__hud {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--cc-chip-bg);
+  border: 1px solid var(--cc-chip-line);
   border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
+}
+
+.circular-carousel__nav {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  place-items: center;
+  color: var(--cc-panel-ink);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.circular-carousel__nav svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.circular-carousel__nav:hover {
+  color: var(--cc-panel-accent);
+  background: var(--cc-panel-line);
+}
+
+.circular-carousel__nav:active {
+  transform: scale(0.9);
+}
+
+.circular-carousel__nav:focus-visible {
+  outline: 2px solid var(--cc-panel-accent);
+  outline-offset: 1px;
 }
 
 .circular-carousel__count {
   display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 12px;
+  min-width: 58px;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  color: var(--cc-panel-muted);
+  font-size: 11.5px;
   font-variant-numeric: tabular-nums;
-  line-height: 1;
-  opacity: 0.78;
-  color: #fff;
   font-weight: 700;
+  line-height: 1;
+}
+
+.circular-carousel__count > .circular-carousel__digits {
+  color: var(--cc-panel-ink);
+  font-size: 13px;
+  font-weight: 800;
 }
 
 .circular-carousel__slash {
@@ -296,6 +428,25 @@
   }
 }
 
+@media (max-width: 560px) {
+  .circular-carousel__caption {
+    bottom: 14px;
+    padding: 0 14px;
+  }
+
+  .circular-carousel__panel {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 15px 16px 16px;
+    border-radius: 18px;
+  }
+
+  .circular-carousel__hud {
+    align-self: flex-start;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .circular-carousel__stage,
   .circular-carousel__reel {
@@ -305,5 +456,9 @@
   .circular-carousel__caption,
   .circular-carousel__title {
     animation: none;
+  }
+
+  .circular-carousel__nav {
+    transition: none;
   }
 }

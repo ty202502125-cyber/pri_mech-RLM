@@ -256,6 +256,7 @@ const CircularCarousel = ({
   const cameraRef = useRef(null);
   const ringRef = useRef(null);
   const cardRefs = useRef([]);
+  const progressRef = useRef(null);
   const wakeRef = useRef(() => {});
   const measureRef = useRef(() => {});
   const activeRef = useRef(0);
@@ -279,7 +280,7 @@ const CircularCarousel = ({
     intro: null,
     introDone: false,
     holdUntil: 0,
-    stepAt: 0,
+    stepElapsed: 0,
     suppressClick: false,
     wheelTimer: 0,
     fit: 1,
@@ -323,6 +324,7 @@ const CircularCarousel = ({
 
   useEffect(() => {
     stateRef.current.dir = directionSign;
+    stateRef.current.stepElapsed = 0;
     wakeRef.current();
   }, [directionSign]);
 
@@ -478,15 +480,17 @@ const CircularCarousel = ({
         busy = busy || cruise !== 0 || Math.abs(state.velocity) > 0.01 || state.target !== null;
       }
 
-      if (s.autoplay === 'step' && !paused && !state.intro && state.introDone) {
-        if (!state.stepAt) state.stepAt = now + s.interval * 1000;
-        if (now >= state.stepAt) {
+      if (s.autoplay === 'step' && !state.intro && state.introDone) {
+        // Time-based so the 5s countdown can freeze on hover/drag and be
+        // restarted cleanly by any manual interaction.
+        if (!paused) state.stepElapsed += dt;
+        if (state.stepElapsed >= s.interval) {
+          state.stepElapsed = 0;
           state.target = (state.target ?? nearest(state.angle)) + s.step * state.dir;
-          state.stepAt = now + s.interval * 1000;
         }
         busy = true;
-      } else {
-        state.stepAt = 0;
+      } else if (s.autoplay !== 'step') {
+        state.stepElapsed = 0;
       }
 
       if (now < state.holdUntil) busy = true;
@@ -551,6 +555,13 @@ const CircularCarousel = ({
         card.style.setProperty('--cc-depth', fade.toFixed(3));
       }
 
+      if (progressRef.current) {
+        const progress = s.autoplay === 'step' && state.introDone
+          ? clamp(state.stepElapsed / s.interval, 0, 1)
+          : 0;
+        progressRef.current.style.transform = `scaleX(${progress})`;
+      }
+
       const index = ((Math.round(-state.angle / s.step) % s.count) + s.count) % s.count || 0;
       if (index !== activeRef.current) {
         activeRef.current = index;
@@ -606,6 +617,7 @@ const CircularCarousel = ({
       state.angle -= delta * perPixel * (s.layout.inward ? -1 : 1);
       state.velocity = -delta * perPixel * (s.layout.inward ? -1 : 1) * 30;
       state.holdUntil = performance.now() + 1600;
+      state.stepElapsed = 0;
       clearTimeout(state.wheelTimer);
       state.wheelTimer = setTimeout(() => {
         if (settingsRef.current.snap) state.target = nearest(state.angle + state.velocity * 0.12);
@@ -646,6 +658,7 @@ const CircularCarousel = ({
     target += 360 * Math.round((state.angle - target) / 360);
     state.target = target;
     state.holdUntil = performance.now() + 2800;
+    state.stepElapsed = 0;
     wakeRef.current();
   }, []);
 
@@ -655,6 +668,7 @@ const CircularCarousel = ({
     const base = state.target ?? Math.round(state.angle / s.step) * s.step;
     state.target = base - delta * s.step * (s.layout.inward ? -1 : 1);
     state.holdUntil = performance.now() + 2800;
+    state.stepElapsed = 0;
     wakeRef.current();
   }, []);
 
@@ -727,6 +741,7 @@ const CircularCarousel = ({
     state.drag = false;
     setDragging(false);
     state.suppressClick = true;
+    state.stepElapsed = 0;
     const s = settingsRef.current;
     const first = press.samples[0];
     const last = press.samples[press.samples.length - 1];
@@ -784,6 +799,7 @@ const CircularCarousel = ({
 
   const current = list[active] || list[0];
   const label = current ? current.title || current.alt || `Image ${active + 1}` : '';
+  const showProgress = captions && autoplay === 'step' && !reduced;
 
   const renderTile = (item, tile, back, index) => {
     const r = 'var(--cc-radius)';
@@ -897,19 +913,60 @@ const CircularCarousel = ({
       </div>
       {captions && current && (
         <div className={`circular-carousel__caption${captionPosition === 'top' ? ' circular-carousel__caption--top' : ''}`}>
-          <div key={active} className="circular-carousel__title">
-            <strong className="circular-carousel__service-name">{current.title || current.alt}</strong>
-            {current.description && <div className="circular-carousel__description-wrap"><span className="circular-carousel__description-label">Service details</span><p className="circular-carousel__description">{current.description}</p></div>}
-            <div className="circular-carousel__service-meta">
-              {current.subtitle && <strong className="circular-carousel__subtitle">{current.subtitle}</strong>}
-              {current.duration && <span className="circular-carousel__duration">{current.duration}</span>}
+          <div className="circular-carousel__panel">
+            {showProgress && (
+              <span className="circular-carousel__progress" aria-hidden="true">
+                <span ref={progressRef} className="circular-carousel__progress-fill" />
+              </span>
+            )}
+            <div key={active} className="circular-carousel__title">
+              <span className="circular-carousel__eyebrow">
+                <span className="circular-carousel__eyebrow-dot" aria-hidden="true" />
+                Service details
+              </span>
+              <strong className="circular-carousel__service-name">{current.title || current.alt}</strong>
+              {current.description && <p className="circular-carousel__description">{current.description}</p>}
+              {(current.subtitle || current.duration) && (
+                <div className="circular-carousel__service-meta">
+                  {current.subtitle && <strong className="circular-carousel__subtitle">{current.subtitle}</strong>}
+                  {current.duration && <span className="circular-carousel__duration">{current.duration}</span>}
+                </div>
+              )}
+            </div>
+            <div className="circular-carousel__hud">
+              <button
+                className="circular-carousel__nav"
+                type="button"
+                aria-label="Previous service picture"
+                onClick={event => {
+                  event.stopPropagation();
+                  stepBy(-1);
+                }}
+                onPointerDown={event => event.stopPropagation()}
+                onKeyDown={event => event.stopPropagation()}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+              </button>
+              <span className="circular-carousel__count">
+                <Digits value={active + 1} />
+                <span className="circular-carousel__slash">/</span>
+                <span>{String(count).padStart(2, '0')}</span>
+              </span>
+              <button
+                className="circular-carousel__nav"
+                type="button"
+                aria-label="Next service picture"
+                onClick={event => {
+                  event.stopPropagation();
+                  stepBy(1);
+                }}
+                onPointerDown={event => event.stopPropagation()}
+                onKeyDown={event => event.stopPropagation()}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+              </button>
             </div>
           </div>
-          <span className="circular-carousel__count">
-            <Digits value={active + 1} />
-            <span className="circular-carousel__slash">/</span>
-            <span>{String(count).padStart(2, '0')}</span>
-          </span>
         </div>
       )}
       <div className="circular-carousel__live" aria-live="polite" aria-atomic="true">

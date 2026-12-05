@@ -252,14 +252,19 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
 @media (max-width: 640px) { .svc-carousel { height: 544px; } }
 
 /* Keep the service copy in its own panel below the rotating image. */
-.svc-carousel .circular-carousel__view { inset: 0 0 178px; }
+.svc-carousel .circular-carousel__view { inset: 0 0 196px; }
 .svc-carousel .circular-carousel__stage { transform: translateY(24px); }
-.svc-carousel .circular-carousel__caption { bottom: 0; min-height: 178px; justify-content: center; }
+.svc-carousel .circular-carousel__caption {
+  bottom: 0;
+  min-height: 196px;
+  align-items: center;
+  background: linear-gradient(180deg, transparent 0%, var(--cc-caption-scrim) 44%, var(--cc-caption-scrim) 100%);
+}
 
 @media (max-width: 640px) {
-  .svc-carousel .circular-carousel__view { inset: 0 0 208px; }
+  .svc-carousel .circular-carousel__view { inset: 0 0 220px; }
   .svc-carousel .circular-carousel__stage { transform: translateY(16px); }
-  .svc-carousel .circular-carousel__caption { min-height: 208px; padding-inline: 14px; }
+  .svc-carousel .circular-carousel__caption { min-height: 220px; padding: 8px 12px 14px; }
 }
 
 /* Process */
