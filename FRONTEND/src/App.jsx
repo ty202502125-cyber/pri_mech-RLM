@@ -10,6 +10,7 @@ import { useServices } from './hooks/useServices'
 import useEmblaCarousel, { CarouselDots, CarouselCounter } from '@animate-ui/react/primitives/carousel'
 import ShapeWaves from './ShapeWaves'
 import FluxLines from './FluxLines'
+import DepthCarousel from './components/DepthCarousel'
 import mechanicPortrait from './assets/palluh.png'
 import './App.css'
 
@@ -708,7 +709,7 @@ function MechanicSection() {
           <div className='mech-bike-wrap' key={`builds-${shuffleTick}`}>{displayBuilds.map(build => <article className='mech-build-card' key={build.id}><div className='mech-build-image'><PortfolioImage className='mech-bike-img' src={mediaUrl(build.image_url)} alt={build.title} /></div><div className='mech-bike-details'><h4>{build.title}</h4><p>Owner: <strong>{build.owner_name}</strong></p>{build.social_url && <a className='mech-owner-link' href={build.social_url} target='_blank' rel='noreferrer'>View owner socials</a>}</div></article>)}{!displayBuilds.length && <p className='muted'>Featured builds will appear here when the mechanic publishes them.</p>}</div>
         </section>
         <div className='mech-creds'>
-          {profile && <section><div className='mech-block-h'>Certifications</div><div className='cert-list' key={`certs-${shuffleTick}`}>{displayCerts.map(c => <CertificateCard key={c.id} certificate={c} />)}{!displayCerts.length && <p className='muted'>Certifications will appear here when published.</p>}</div></section>}
+          {profile && <section className='mech-cert-panel'><div className='mech-block-h'>Certifications</div>{displayCerts.length ? <DepthCarousel items={displayCerts.map(c => ({ image: mediaUrl(c.image_url), alt: `${c.title} certificate`, title: c.title, body: c.body, year: c.year || 'Current' }))} cardWidth={360} cardHeight={450} /> : <p className='muted'>Certifications will appear here when published.</p>}</section>}
           {profile && <section><div className='mech-block-h'>Licences, registrations &amp; agreements</div><ul className='lic-list'>{[...jsonArray(profile.licences), ...jsonArray(profile.agreements)].map((licence, index) => <li className='lic-item' key={`${licence.title || licence}-${index}`}><span className='lic-dot' aria-hidden='true' />{typeof licence === 'string' ? licence : <>{licence.title}{licence.image && <PortfolioImage className='credential-photo' src={mediaUrl(licence.image)} alt={licence.title} />}</>}</li>)}</ul>{!jsonArray(profile.licences).length && !jsonArray(profile.agreements).length && <p className='muted'>No licences or agreements are listed.</p>}</section>}
         </div>
       </div>
