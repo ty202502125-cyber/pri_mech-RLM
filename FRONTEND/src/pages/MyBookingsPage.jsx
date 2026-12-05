@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { gsap } from 'gsap'
 import api from '../services/api'
 import { Footer } from '../components/SiteChrome'
-import { dt } from '../utils/formatters'
+import CompletionPhoto from '../components/CompletionPhoto'
+import { dt, money } from '../utils/formatters'
 
 export default function MyBookingsPage({ user }) {
   const [bookings, setBookings] = useState([])
@@ -195,6 +196,17 @@ export default function MyBookingsPage({ user }) {
                 {repair.warranty_until && <p>Warranty until {new Date(`${repair.warranty_until}T00:00:00`).toLocaleDateString()}</p>}
                 {repair.estimate_status === 'pending' && <div className="bike-card-actions"><button className="btn btn-primary btn-sm" type="button" onClick={() => decideEstimate(repair.id, 'approved')}>Approve estimate</button><button className="btn btn-outline btn-sm" type="button" onClick={() => decideEstimate(repair.id, 'declined')}>Decline</button></div>}
               </div>
+              {repair.completion_photo_id && <div className="service-receipt">
+                <div className="service-receipt-head">
+                  <div><span className="eyebrow">Service receipt</span><strong>{repair.booking_ref}</strong></div>
+                  <span className="service-receipt-date">{repair.picked_up_at ? dt(repair.picked_up_at) : repair.completion_photo_created_at ? dt(repair.completion_photo_created_at) : 'Completed'}</span>
+                </div>
+                <CompletionPhoto photoId={repair.completion_photo_id} caption={repair.completion_photo_caption} alt={`Completed ${[repair.bicycle_brand, repair.bicycle_model].filter(Boolean).join(' ') || repair.bicycle_type || 'bicycle'}`} />
+                <div className="service-receipt-meta">
+                  <span>{repair.status === 'completed' ? 'Serviced and handed over' : 'Ready for pickup'}</span>
+                  {repair.final_amount !== null && <strong>{money(repair.final_amount)}</strong>}
+                </div>
+              </div>}
               {repair.estimate_status === 'approved' && payment?.status !== 'paid' && payment?.status !== 'refunded' && <form className="payment-submit-form" onSubmit={event => submitPayment(event, repair.booking_id)}>
                 <h4>Submit a transfer</h4>
                 <div className="field-row">

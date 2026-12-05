@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\BookingPhotoController;
+use App\Http\Controllers\Api\CompletionPhotoController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PaymentController;
@@ -43,6 +44,8 @@ Route::get('/profile', [PublicContentController::class, 'mechanicProfile']);
 Route::get('/builds', [PublicContentController::class, 'builds']);
 Route::get('/certifications', [PublicContentController::class, 'certifications']);
 Route::get('/reviews', [PublicContentController::class, 'reviews']);
+Route::get('/showcase', [CompletionPhotoController::class, 'showcase']);
+Route::get('/showcase/photos/{id}', [CompletionPhotoController::class, 'showcasePhoto'])->whereNumber('id');
 
 Route::prefix('auth')->middleware('throttle:30,15')->group(function (): void {
     Route::post('/register', [AuthController::class, 'register']);
@@ -81,6 +84,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/bookings/{id}/photos', [BookingPhotoController::class, 'index'])->whereNumber('id');
     Route::post('/bookings/{id}/photos', [BookingPhotoController::class, 'store'])->whereNumber('id');
     Route::get('/booking-photos/{id}', [BookingPhotoController::class, 'show'])->whereNumber('id');
+    Route::get('/completion-photos/{id}', [CompletionPhotoController::class, 'show'])->whereNumber('id');
     Route::get('/repairs/{bookingId}', [RepairController::class, 'show'])->whereNumber('bookingId');
     Route::post('/payments', [PaymentController::class, 'submit']);
     Route::post('/booking-groups/{id}/payments', [PaymentController::class, 'submitGroup'])->whereNumber('id');
@@ -132,4 +136,5 @@ Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(functi
 Route::middleware(['auth:sanctum', 'role:admin'])->group(function (): void {
     Route::post('/repairs/{bookingId}', [RepairController::class, 'create'])->whereNumber('bookingId');
     Route::put('/repairs/{id}', [RepairController::class, 'update'])->whereNumber('id');
+    Route::post('/repairs/{id}/pickup', [RepairController::class, 'pickup'])->whereNumber('id');
 });

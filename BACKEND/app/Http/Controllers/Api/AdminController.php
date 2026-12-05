@@ -68,6 +68,23 @@ class AdminController extends Controller
                     throw new DomainException('Booking not found.', 404);
                 }
 
+                $repair = null;
+                if ($status === 'completed' && $booking->status !== 'completed') {
+                    $repair = DB::table('repair_records')->where('booking_id', $id)->lockForUpdate()->first(['id', 'status']);
+                    if (! $repair || $repair->status !== 'ready_for_pickup') {
+                        throw new DomainException('Mark the repair ready for pickup before completing the booking.', 409);
+                    }
+                    if (! DB::table('booking_completion_photos')->where('booking_id', $id)->exists()) {
+                        throw new DomainException('Upload the completion photo before completing the booking.', 409);
+                    }
+                    $payment = DB::table('payments')->where('booking_id', $id)->first(['id', 'estimated_amount', 'final_amount']);
+                    $target = (float) ($payment?->final_amount ?? $payment?->estimated_amount ?? 0);
+                    $verified = $payment ? (float) DB::table('payment_transactions')->where('payment_id', $payment->id)->where('status', 'verified')->sum('amount') : 0.0;
+                    if ($target > 0 && $verified < $target) {
+                        throw new DomainException('Verify the full payment before completing the booking.', 409);
+                    }
+                }
+
                 $workflow->recordTransition($id, $booking->status, $status, (int) $request->user()->id, 'admin', $adminNote);
 
                 if ($status === 'awaiting_payment') {
@@ -109,6 +126,23 @@ class AdminController extends Controller
                             'updated_at' => now('UTC'),
                         ]);
                     }
+                }
+
+                if ($status === 'completed' && $repair) {
+                    DB::table('repair_records')->where('id', $repair->id)->update([
+                        'status' => 'completed',
+                        'picked_up_at' => now('UTC'),
+                        'updated_by' => (int) $request->user()->id,
+                        'updated_at' => now('UTC'),
+                    ]);
+                    DB::table('repair_status_history')->insert([
+                        'repair_id' => $repair->id,
+                        'previous_status' => 'ready_for_pickup',
+                        'new_status' => 'completed',
+                        'note' => $adminNote ?? 'Booking completed by admin.',
+                        'changed_by' => (int) $request->user()->id,
+                        'created_at' => now('UTC'),
+                    ]);
                 }
 
                 DB::table('bookings')->where('id', $id)->update([
@@ -321,10 +355,14 @@ class AdminController extends Controller
     {
         $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:120'], 'description' => ['required', 'string', 'max:2000'], 'startingPrice' => ['required', 'numeric', 'min:0', 'max:10000000'], 'estimatedMinutes' => ['required', 'integer', 'min:1', 'max:1440'], 'requiresInspection' => ['required', 'boolean'], 'isActive' => ['required', 'boolean'], 'imageData' => ['nullable', 'string']]);
         $columns = ['name' => $data['name'], 'description' => $data['description'], 'starting_price' => $data['startingPrice'], 'estimated_minutes' => $data['estimatedMinutes'], 'requires_inspection' => $data['requiresInspection'], 'is_active' => $data['isActive'], 'updated_at' => now('UTC')];
-        if (isset($data['imageData'])) $columns['image_url'] = $this->storeServiceImage($data['imageData']);
+        if (isset($data['imageData'])) {
+            $columns['image_url'] = $this->storeServiceImage($data['imageData']);
+        }
         $previousImage = DB::table('services')->where('id', $id)->value('image_url');
         $updated = DB::table('services')->where('id', $id)->update($columns);
-        if (isset($columns['image_url']) && $previousImage && $previousImage !== $columns['image_url']) $this->deleteServiceImage((string) $previousImage);
+        if (isset($columns['image_url']) && $previousImage && $previousImage !== $columns['image_url']) {
+            $this->deleteServiceImage((string) $previousImage);
+        }
         if (! $updated && ! DB::table('services')->where('id', $id)->exists()) {
             return response()->json(['error' => 'Service not found.'], 404);
         }
@@ -334,19 +372,26 @@ class AdminController extends Controller
 
     private function storeServiceImage(string $imageData): string
     {
-        if (! preg_match('/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+\/=]+)$/', $imageData, $match)) abort(response()->json(['error' => 'Choose a valid JPEG, PNG, or WebP service image.'], 400));
+        if (! preg_match('/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+\/=]+)$/', $imageData, $match)) {
+            abort(response()->json(['error' => 'Choose a valid JPEG, PNG, or WebP service image.'], 400));
+        }
         $bytes = base64_decode($match[2], true);
         $signatures = ['jpeg' => "\xFF\xD8\xFF", 'png' => "\x89PNG\r\n\x1A\n", 'webp' => 'RIFF'];
-        if ($bytes === false || strlen($bytes) < 12 || strlen($bytes) > 5 * 1024 * 1024 || ! str_starts_with($bytes, $signatures[$match[1]])) abort(response()->json(['error' => 'Service images must be valid and no larger than 5 MB.'], 400));
+        if ($bytes === false || strlen($bytes) < 12 || strlen($bytes) > 5 * 1024 * 1024 || ! str_starts_with($bytes, $signatures[$match[1]])) {
+            abort(response()->json(['error' => 'Service images must be valid and no larger than 5 MB.'], 400));
+        }
         $extension = $match[1] === 'jpeg' ? 'jpg' : $match[1];
         $path = 'services/'.Str::uuid().'.'.$extension;
         Storage::disk('legacy_uploads')->put($path, $bytes);
+
         return '/uploads/'.$path;
     }
 
     private function deleteServiceImage(string $url): void
     {
-        if (str_starts_with($url, '/uploads/')) Storage::disk('legacy_uploads')->delete(substr($url, 9));
+        if (str_starts_with($url, '/uploads/')) {
+            Storage::disk('legacy_uploads')->delete(substr($url, 9));
+        }
     }
 
     public function toggleService(Request $request, int $id): JsonResponse
@@ -372,7 +417,10 @@ class AdminController extends Controller
             throw $exception;
         }
 
-        if ($deleted && $imageUrl) $this->deleteServiceImage((string) $imageUrl);
+        if ($deleted && $imageUrl) {
+            $this->deleteServiceImage((string) $imageUrl);
+        }
+
         return $deleted ? response()->json(['message' => 'Service removed.']) : response()->json(['error' => 'Service not found.'], 404);
     }
 

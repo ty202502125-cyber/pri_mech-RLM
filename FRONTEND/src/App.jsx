@@ -32,6 +32,7 @@ const mediaUrl = value => {
   const apiOrigin = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/api\/?$/, '')
   return `${apiOrigin}${value}`
 }
+const showcasePhotoUrl = id => `${(import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')}/showcase/photos/${id}`
 const jsonArray = value => {
   if (Array.isArray(value)) return value
   if (typeof value !== 'string') return []
@@ -488,6 +489,8 @@ function MechanicSection() {
   const [builds, setBuilds] = useState([])
   const [displayBuilds, setDisplayBuilds] = useState([])
   const [displayCerts, setDisplayCerts] = useState([])
+  const [showcasePhotos, setShowcasePhotos] = useState([])
+  const [showcaseCount, setShowcaseCount] = useState(0)
   const [shuffleTick, setShuffleTick] = useState(0)
   const [bookingEnabled, setBookingEnabled] = useState(null)
   const [idDrag, setIdDrag] = useState({ x: 0, y: 0 })
@@ -533,6 +536,7 @@ function MechanicSection() {
     api.get('/mechanic-profile').then(({ data }) => setProfile(data.profile)).catch(() => setProfile(null))
     api.get('/builds').then(({ data }) => { setBuilds(data.builds); setDisplayBuilds(data.builds) }).catch(() => {})
     api.get('/certifications').then(({ data }) => setDisplayCerts(data.certifications)).catch(() => {})
+    api.get('/showcase').then(({ data }) => { setShowcasePhotos(data.photos || []); setShowcaseCount(Number(data.completed_count || 0)) }).catch(() => {})
     const checkBookingStatus = () => api.get('/booking-status').then(({ data }) => setBookingEnabled(data.enabled)).catch(() => setBookingEnabled(null))
     checkBookingStatus()
     const timer = window.setInterval(checkBookingStatus, 30000)
@@ -708,6 +712,18 @@ function MechanicSection() {
           <div className='mech-builds-head'><div><h3 className='mech-block-h'>Featured bike builds</h3><p className='mech-builds-note'>A closer look at bikes prepared, tuned, and finished in the workshop.</p></div><span className='mech-build-count'>{builds.length} {builds.length === 1 ? 'build' : 'builds'}</span></div>
           <div className='mech-bike-wrap' key={`builds-${shuffleTick}`}>{displayBuilds.map(build => <article className='mech-build-card' key={build.id}><div className='mech-build-image'><PortfolioImage className='mech-bike-img' src={mediaUrl(build.image_url)} alt={build.title} /></div><div className='mech-bike-details'><h4>{build.title}</h4><p>Owner: <strong>{build.owner_name}</strong></p>{build.social_url && <a className='mech-owner-link' href={build.social_url} target='_blank' rel='noreferrer'>View owner socials</a>}</div></article>)}{!displayBuilds.length && <p className='muted'>Featured builds will appear here when the mechanic publishes them.</p>}</div>
         </section>
+        {showcasePhotos.length > 0 && <section className='mech-builds mech-showcase'>
+          <div className='mech-builds-head'><div><h3 className='mech-block-h'>Serviced bike showcase</h3><p className='mech-builds-note'>Finished bicycles photographed at handover and shared with each rider’s permission.</p></div><span className='mech-build-count'>{showcaseCount} {showcaseCount === 1 ? 'bike serviced' : 'bikes serviced'}</span></div>
+          <div className='mech-bike-wrap mech-showcase-wrap'>{showcasePhotos.map(photo => <article className='mech-build-card mech-showcase-card' key={photo.id}>
+            <div className='mech-build-image'><PortfolioImage className='mech-bike-img' src={showcasePhotoUrl(photo.id)} alt={photo.caption || `${photo.service_name || 'Completed'} bicycle`} /></div>
+            <div className='mech-bike-details'>
+              <h4>{photo.caption || photo.service_name || 'Completed service'}</h4>
+              <p>{[photo.bicycle_brand, photo.bicycle_model].filter(Boolean).join(' ') || photo.bicycle_type || 'Bicycle'}</p>
+              <span className='mech-showcase-service'>{photo.service_name}</span>
+              <span className='mech-showcase-date'>{new Date(photo.created_at).toLocaleDateString()}</span>
+            </div>
+          </article>)}</div>
+        </section>}
         <div className='mech-creds'>
           {profile && <section className='mech-cert-panel'><div className='mech-block-h'>Certifications</div>{displayCerts.length ? <DepthCarousel items={displayCerts.map(c => ({ image: mediaUrl(c.image_url), alt: `${c.title} certificate`, title: c.title, body: c.body, year: c.year || 'Current' }))} cardWidth={360} cardHeight={450} /> : <p className='muted'>Certifications will appear here when published.</p>}</section>}
           {profile && <section><div className='mech-block-h'>Licences, registrations &amp; agreements</div><ul className='lic-list'>{[...jsonArray(profile.licences), ...jsonArray(profile.agreements)].map((licence, index) => <li className='lic-item' key={`${licence.title || licence}-${index}`}><span className='lic-dot' aria-hidden='true' />{typeof licence === 'string' ? licence : <>{licence.title}{licence.image && <PortfolioImage className='credential-photo' src={mediaUrl(licence.image)} alt={licence.title} />}</>}</li>)}</ul>{!jsonArray(profile.licences).length && !jsonArray(profile.agreements).length && <p className='muted'>No licences or agreements are listed.</p>}</section>}
