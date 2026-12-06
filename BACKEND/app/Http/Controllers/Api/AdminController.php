@@ -23,12 +23,15 @@ class AdminController extends Controller
             ->join('users as u', 'u.id', '=', 'b.customer_id')
             ->join('services as s', 's.id', '=', 'b.service_id')
             ->leftJoin('booking_groups as bg', 'bg.id', '=', 'b.booking_group_id')
+            ->leftJoin('booking_completion_photos as cp', 'cp.booking_id', '=', 'b.id')
             ->orderByRaw("FIELD(b.status, 'pending_review', 'awaiting_customer_response', 'confirmed', 'rejected', 'cancelled', 'completed')")
             ->orderByDesc('b.created_at')
             ->selectRaw("b.id, b.booking_ref, b.bicycle_type, b.bicycle_brand, b.bicycle_model,
                 b.problem_description, b.preferred_at, b.scheduled_at, b.status, b.admin_note, b.created_at,
                 bg.group_ref, bg.payment_choice,
                 (SELECT COUNT(*) FROM booking_photos bp WHERE bp.booking_id = b.id) AS photo_count,
+                cp.id AS completion_photo_id, cp.caption AS completion_photo_caption,
+                cp.is_public AS completion_photo_public, cp.created_at AS completion_photo_created_at,
                 u.full_name AS customer_name, u.email AS customer_email,
                 COALESCE((SELECT GROUP_CONCAT(ss.name ORDER BY ss.name SEPARATOR ', ') FROM booking_services bs
                     JOIN services ss ON ss.id = bs.service_id WHERE bs.booking_id = b.id), s.name) AS service_name")

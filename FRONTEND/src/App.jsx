@@ -5,6 +5,7 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import api from './services/api'
 import RepairWorkspace from './components/RepairWorkspace'
+import CompletionPhoto from './components/CompletionPhoto'
 import ServiceList from './components/ServiceList'
 import { useServices } from './hooks/useServices'
 import useEmblaCarousel, { CarouselDots, CarouselCounter } from '@animate-ui/react/primitives/carousel'
@@ -725,8 +726,8 @@ function MechanicSection() {
           </article>)}</div>
         </section>}
         <div className='mech-creds'>
-          {profile && <section className='mech-cert-panel'><div className='mech-block-h'>Certifications</div>{displayCerts.length ? <DepthCarousel items={displayCerts.map(c => ({ image: mediaUrl(c.image_url), alt: `${c.title} certificate`, title: c.title, body: c.body, year: c.year || 'Current' }))} cardWidth={360} cardHeight={450} /> : <p className='muted'>Certifications will appear here when published.</p>}</section>}
-          {profile && <section><div className='mech-block-h'>Licences, registrations &amp; agreements</div><ul className='lic-list'>{[...jsonArray(profile.licences), ...jsonArray(profile.agreements)].map((licence, index) => <li className='lic-item' key={`${licence.title || licence}-${index}`}><span className='lic-dot' aria-hidden='true' />{typeof licence === 'string' ? licence : <>{licence.title}{licence.image && <PortfolioImage className='credential-photo' src={mediaUrl(licence.image)} alt={licence.title} />}</>}</li>)}</ul>{!jsonArray(profile.licences).length && !jsonArray(profile.agreements).length && <p className='muted'>No licences or agreements are listed.</p>}</section>}
+          {profile && <section className='mech-cert-panel'><div className='mech-block-h'>Certifications</div>{displayCerts.length ? <DepthCarousel items={displayCerts.map(c => ({ image: mediaUrl(c.image_url), alt: `${c.title} certificate`, title: c.title, body: c.body, year: c.year || 'Current' }))} cardWidth={340} cardHeight={430} /> : <p className='muted'>Certifications will appear here when published.</p>}</section>}
+          {profile && <section className='mech-cert-panel mech-lic-panel'><div className='mech-block-h'>Licences, registrations &amp; agreements</div>{[...jsonArray(profile.licences), ...jsonArray(profile.agreements)].length ? <DepthCarousel items={[...jsonArray(profile.licences), ...jsonArray(profile.agreements)].map((licence, index) => ({ image: typeof licence === 'string' ? '' : mediaUrl(licence.image), alt: typeof licence === 'string' ? `Licence ${index + 1}` : licence.title, title: typeof licence === 'string' ? licence : licence.title, body: typeof licence === 'string' ? 'Verified workshop registration & service agreement.' : (licence.body || 'Verified workshop registration & service agreement.'), year: typeof licence === 'string' ? 'Active' : (licence.year || 'Active') }))} cardWidth={340} cardHeight={430} /> : <p className='muted'>No licences or agreements are listed.</p>}</section>}
         </div>
       </div>
     </section>
@@ -1124,10 +1125,53 @@ function Home({ dark }) {
 }
 
 /* ── Services page ────────────────────────────────────────── */
-function ServicesPage() {
+function PageBannerBackground({ dark }) {
   return (
     <>
-      <div className="page-banner">
+      <div className="hero-atmosphere" aria-hidden="true">
+        <span className="hero-grid" />
+        <span className="hero-glow hero-glow-a" />
+        <span className="hero-glow hero-glow-b" />
+        <span className="hero-spark hero-spark-a" />
+        <span className="hero-spark hero-spark-b" />
+        <span className="hero-spark hero-spark-c" />
+      </div>
+      <ShapeWaves
+        aria-hidden="true"
+        className="shape-waves"
+        backgroundColor={dark ? '#050505' : '#f5f5f2'}
+        color={dark ? '#8a8f9a' : '#a3adbc'}
+        hoverColor={dark ? '#ffffff' : '#0b7285'}
+      />
+      <FluxLines
+        aria-hidden="true"
+        colors={dark ? ['#ffffff', '#ffffff', '#ffffff'] : ['#0b7285', '#0b7285', '#0b7285']}
+        glow={2}
+        rimWidth={0.2}
+        lineWidth={1}
+        flowDirection="down"
+        mouseInteraction
+        clickSwirl
+        speed={0.5}
+        scale={1.6}
+        turbulence={1}
+        fluidity={0.1}
+        sharpness={2.5}
+        shimmer={1.5}
+        mouseStrength={1}
+        mouseRadius={0.35}
+        intro
+        lightMode={!dark}
+      />
+    </>
+  )
+}
+
+function ServicesPage({ dark }) {
+  return (
+    <>
+      <div className="page-banner page-banner-animated">
+        <PageBannerBackground dark={dark} />
         <div className="page-banner-col">
           <span className="eyebrow">The service menu</span>
           <h1 className="page-h1">What we do.</h1>
@@ -1471,7 +1515,7 @@ function Guard({ user, role, children }) {
 }
 
 /* ── Booking page ─────────────────────────────────────────── */
-function BookingPage({ user }) {
+function BookingPage({ user, dark }) {
   const [searchParams] = useSearchParams()
   const preselectedService = searchParams.get('service') || ''
   const [services, setServices] = useState([])
@@ -1543,7 +1587,8 @@ function BookingPage({ user }) {
 
   return (
     <>
-      <div className="page-banner">
+      <div className="page-banner page-banner-animated">
+        <PageBannerBackground dark={dark} />
         <div className="page-banner-col">
           <span className="eyebrow">Booking request · {user.fullName}</span>
           <h1 className="page-h1">Book service for your bicycles.</h1>
@@ -1728,7 +1773,7 @@ function ReviewForm({ booking, onSubmitted }) {
   </form>
 }
 
-function AccountPage({ user }) {
+function AccountPage({ user, dark }) {
   const [bookings, setBookings] = useState([])
   const [payments, setPayments] = useState([])
   const [paymentError, setPaymentError] = useState('')
@@ -1761,7 +1806,8 @@ function AccountPage({ user }) {
 
   return (
     <>
-      <div className="page-banner">
+      <div className="page-banner page-banner-animated">
+        <PageBannerBackground dark={dark} />
         <div className="page-banner-col">
           <span className="eyebrow">Customer account</span>
           <h1 className="page-h1">Your bookings.</h1>
@@ -2666,13 +2712,18 @@ function AdminBookings() {
       {!selected && error && <div className="msg msg-error" role="alert">{error}</div>}
       {notice && <div className="msg msg-success" role="status">{notice}</div>}
       {loading ? <p className="muted">Loading requests…</p> : (
-        <DataTable columns={['Ref', 'Customer', 'Service', 'Bicycle', 'When', 'Status', { label: 'Action', num: true }]} empty={bookings.length ? 'No requests match this filter.' : 'All caught up. New requests will appear here.'}>
+        <DataTable columns={['Ref', 'Customer', 'Service', 'Bicycle', 'Photo', 'When', 'Status', { label: 'Action', num: true }]} empty={bookings.length ? 'No requests match this filter.' : 'All caught up. New requests will appear here.'}>
           {shown.map(item => (
             <tr key={item.id}>
               <td><strong>{item.booking_ref}</strong></td>
               <td>{item.customer_name}<span className="cell-sub">{item.customer_email}</span></td>
               <td>{item.service_name}</td>
               <td>{[item.bicycle_type, item.bicycle_brand].filter(Boolean).join(' · ') || '—'}</td>
+              <td className="admin-photo-cell">
+                {item.completion_photo_id
+                  ? <CompletionPhoto photoId={item.completion_photo_id} alt={`${item.booking_ref} serviced bicycle`} className="completion-photo--thumb" />
+                  : <span className="cell-sub">—</span>}
+              </td>
               <td>{dt(item.scheduled_at || item.preferred_at)}<span className="cell-sub">{item.scheduled_at ? 'Scheduled' : 'Preferred'}</span></td>
               <td><span className={`status status-${item.status}`}>{label(item.status)}</span></td>
               <td className="row-actions">
@@ -2692,11 +2743,14 @@ function AdminBookings() {
 function AdminPayments() {
   const [payments, setPayments] = useState([])
   const [groupPayments, setGroupPayments] = useState([])
+  const [filter, setFilter] = useState('all')
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busyId, setBusyId] = useState(null)
 
   async function load() {
+    setLoading(true)
     try {
       const [paymentResult, groupResult] = await Promise.all([
         api.get('/payments'), api.get('/booking-group-payments'),
@@ -2706,7 +2760,7 @@ function AdminPayments() {
       setError('')
     } catch (err) {
       setError(err.response?.data?.error || 'Could not load payments.')
-    }
+    } finally { setLoading(false) }
   }
   // Load is an async server sync; it only updates state from the request callbacks.
   // eslint-disable-next-line react/set-state-in-effect
@@ -2755,16 +2809,30 @@ function AdminPayments() {
       has_proof: payment.has_proof,
     })),
   ]
+  const shownTransactions = filter === 'all' ? transactions : transactions.filter(transaction => transaction.status === filter)
+  const pendingCount = transactions.filter(transaction => ['pending', 'submitted'].includes(transaction.status)).length
+  const verifiedCount = transactions.filter(transaction => ['verified', 'paid'].includes(transaction.status)).length
+  const submittedTotal = transactions.reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0)
   return (
     <section>
+      <div className="stat-row payment-stat-row">
+        <div className="stat-box"><b>{transactions.length}</b><span>All transactions</span></div>
+        <div className="stat-box"><b>{pendingCount}</b><span>Needs review</span></div>
+        <div className="stat-box"><b>{verifiedCount}</b><span>Verified</span></div>
+        <div className="stat-box"><b>{money(submittedTotal)}</b><span>Submitted value</span></div>
+      </div>
       <div className="table-bar">
         <div><h2>Payment verification</h2><p>Payment proof is not treated as payment until you verify it. Full payment confirms the appointment.</p></div>
-        <button className="btn btn-outline btn-sm" type="button" onClick={load}>Refresh</button>
+        <div className="table-bar-actions">
+          <label className="admin-filter-label">Status<select aria-label="Filter payments by status" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">All statuses</option><option value="pending">Pending</option><option value="submitted">Submitted</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select></label>
+          <span className="count-chip">{shownTransactions.length} shown</span>
+          <button className="btn btn-outline btn-sm" type="button" onClick={load}>Refresh</button>
+        </div>
       </div>
       {error && <div className="msg msg-error" role="alert">{error}</div>}
       {notice && <div className="msg msg-success" role="status">{notice}</div>}
-      <DataTable columns={['Booking', 'Customer', 'Method', 'Amount', 'Reference', 'Status', { label: 'Actions', num: true }]} empty="No payment submissions yet.">
-        {transactions.map(transaction => (
+      {loading ? <p className="muted admin-loading" role="status">Loading payment transactions…</p> : <DataTable columns={['Booking', 'Customer', 'Method', 'Amount', 'Reference', 'Status', { label: 'Actions', num: true }]} empty={transactions.length ? 'No transactions match this filter.' : 'No payment submissions yet.'}>
+        {shownTransactions.map(transaction => (
           <tr key={transaction.id}>
             <td><strong>{transaction.bookingRef}</strong></td>
             <td>{transaction.customer}</td>
@@ -2780,13 +2848,14 @@ function AdminPayments() {
             </td>
           </tr>
         ))}
-      </DataTable>
+      </DataTable>}
     </section>
   )
 }
 
 function AdminAvailability() {
   const [schedules, setSchedules] = useState([])
+  const [loading, setLoading] = useState(true)
   const [breakEnabledByDay, setBreakEnabledByDay] = useState({})
   const [address, setAddress] = useState('')
   const [error, setError] = useState('')
@@ -2808,6 +2877,7 @@ function AdminAvailability() {
       setAddress(locationData.address)
       setError('')
     } catch (err) { setError(err.response?.data?.error || 'Could not load availability settings.') }
+    finally { setLoading(false) }
   }
   // Load is an async server sync; it only updates state from the request callbacks.
   // eslint-disable-next-line react/set-state-in-effect
@@ -2848,7 +2918,7 @@ function AdminAvailability() {
       <div className="table-bar"><div><h2>Availability and capacity</h2><p>Repair capacity and drop-off limits are enforced separately. Time zone: Asia/Manila.</p></div></div>
       {error && <div className="msg msg-error" role="alert">{error}</div>}
       {notice && <div className="msg msg-success" role="status">{notice}</div>}
-      <div className="availability-day-list" aria-label="Weekly workshop hours">
+      {loading ? <p className="muted admin-loading" role="status">Loading availability settings…</p> : <div className="availability-day-list" aria-label="Weekly workshop hours">
         {schedules.map(schedule => (
           <form className="workspace-panel workspace-form availability-day-panel" key={schedule.day_of_week} onSubmit={event => saveSchedule(event, schedule)}>
             <h3 className="availability-day-heading">{days[schedule.day_of_week]}</h3>
@@ -2878,13 +2948,13 @@ function AdminAvailability() {
             <button className="btn btn-primary btn-sm" disabled={busy}>Save {days[schedule.day_of_week]}</button>
           </form>
         ))}
-      </div>
-      <form className="workspace-panel workspace-form" onSubmit={saveAddress}>
+      </div>}
+      {!loading && <form className="workspace-panel workspace-form" onSubmit={saveAddress}>
         <h3>Private workshop address</h3>
         <p>Only shown to the customer who owns a booking after full payment is verified.</p>
         <label className="field-label">Exact address<textarea value={address} onChange={event => setAddress(event.target.value)} minLength={10} maxLength={1000} rows={3} required /></label>
         <button className="btn btn-primary btn-sm" disabled={busy}>Save private address</button>
-      </form>
+      </form>}
     </section>
   )
 }
@@ -3004,7 +3074,7 @@ function AdminMechanicProfile() {
 }
 
 /* ── Admin page ───────────────────────────────────────────── */
-function AdminPage({ user }) {
+function AdminPage({ user, dark }) {
   const [tab, setTab] = useState('bookings')
   const tabs = [['bookings', 'Bookings'], ['payments', 'Payments'], ['availability', 'Availability'], ['services', 'Services'], ['builds', 'Builds'], ['certifications', 'Certifications'], ['profile', 'Mechanic profile']]
   // Sliding tab indicator — measured, transform-only, reduced-motion safe.
@@ -3026,7 +3096,8 @@ function AdminPage({ user }) {
   }, [tab])
   return (
     <>
-      <div className="page-banner">
+      <div className="page-banner page-banner-animated">
+        <PageBannerBackground dark={dark} />
         <div className="page-banner-col">
           <span className="eyebrow">Mechanic workspace, {user.fullName}</span>
           <h1 className="page-h1">Workshop.</h1>
@@ -3100,15 +3171,15 @@ function AppShell() {
       <RouteStage>
       <Routes>
         <Route path="/"         element={<Home dark={dark} />} />
-        <Route path="/services" element={<ServicesPage />} />
+        <Route path="/services" element={<ServicesPage dark={dark} />} />
         <Route path="/login"    element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/account'} /> : <AuthPage mode="login"    onSignedIn={setUser} />} />
         <Route path="/register" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/account'} /> : <AuthPage mode="register" onSignedIn={setUser} />} />
         <Route path="/forgot-password" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/account'} /> : <ForgotPasswordPage />} />
         <Route path="/reset-password" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/account'} /> : <ResetPasswordPage />} />
         <Route path="/verify-email" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/account'} /> : <VerifyEmailPage />} />
-        <Route path="/book"     element={<Guard user={user} role="customer"><BookingPage  user={user} /></Guard>} />
-        <Route path="/account"  element={<Guard user={user} role="customer"><AccountPage  user={user} /></Guard>} />
-        <Route path="/admin"    element={<Guard user={user} role="admin">   <AdminPage    user={user} /></Guard>} />
+        <Route path="/book"     element={<Guard user={user} role="customer"><BookingPage  user={user} dark={dark} /></Guard>} />
+        <Route path="/account"  element={<Guard user={user} role="customer"><AccountPage  user={user} dark={dark} /></Guard>} />
+        <Route path="/admin"    element={<Guard user={user} role="admin">   <AdminPage    user={user} dark={dark} /></Guard>} />
         <Route path="*"         element={<Navigate to="/" replace />} />
       </Routes>
       </RouteStage>

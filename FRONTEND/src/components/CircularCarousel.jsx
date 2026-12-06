@@ -893,6 +893,8 @@ const CircularCarousel = ({
         ...style,
         '--cc-fade': fadeColor,
         '--cc-radius': `${Math.max(0, cornerRadius)}px`,
+        '--cc-card-w': `${cardW}px`,
+        '--cc-card-h': `${cardH}px`,
         '--cc-inner': (1 - clamp(innerShade, 0, 1)).toFixed(3)
       }}
       role="region"

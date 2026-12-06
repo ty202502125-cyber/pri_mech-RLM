@@ -41,20 +41,28 @@ function ServiceGrid({ services }) {
   useRevealOnce()
   return (
     <div className="svc-grid">
-      {services.map((s, i) => (
-        <article className="svc-card reveal" key={s.id} style={{ transitionDelay: `${(i % 3) * 90}ms` }}>
-          <span className="svc-kicker">{s.requires_inspection ? 'Inspection first' : 'Workshop service'}</span>
-          <h3 className="svc-name">{s.name}</h3>
-          <p className="svc-desc">{s.description || 'A careful workshop service with clear recommendations for your bicycle.'}</p>
-          <div className="svc-foot">
-            <span className="svc-price">From {money(s.starting_price)}</span>
-            <span className="svc-dur">{s.estimated_minutes} min</span>
-          </div>
-          <Link className="svc-book" to={`/book?service=${s.id}`}>
-            Book this service
-          </Link>
-        </article>
-      ))}
+      {services.map((s, i) => {
+        const imgSrc =
+          serviceImageUrl(s.image_url) ||
+          `https://images.unsplash.com/${CAROUSEL_IMAGES[i % CAROUSEL_IMAGES.length]}?w=900&q=80&auto=format&fit=crop`
+        return (
+          <article className="svc-card reveal" key={s.id} style={{ transitionDelay: `${(i % 3) * 90}ms` }}>
+            <div className="svc-card-media">
+              <img src={imgSrc} alt={s.name} loading="lazy" />
+            </div>
+            <span className="svc-kicker">{s.requires_inspection ? 'Inspection first' : 'Workshop service'}</span>
+            <h3 className="svc-name">{s.name}</h3>
+            <p className="svc-desc">{s.description || 'A careful workshop service with clear recommendations for your bicycle.'}</p>
+            <div className="svc-foot">
+              <span className="svc-price">From {money(s.starting_price)}</span>
+              <span className="svc-dur">{s.estimated_minutes} min</span>
+            </div>
+            <Link className="svc-book" to={`/book?service=${s.id}`}>
+              Book this service
+            </Link>
+          </article>
+        )
+      })}
     </div>
   )
 }
@@ -87,8 +95,8 @@ function ServiceCarousel({ services }) {
   }))
 
   const cardWidth = containerWidth
-    ? Math.min(476, Math.max(270, Math.round(containerWidth / 1.8)))
-    : 420
+    ? Math.min(580, Math.max(300, Math.round(containerWidth / 1.5)))
+    : 520
 
   return (
     <div className="svc-carousel" ref={containerRef}>

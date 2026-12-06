@@ -8,6 +8,12 @@
 .completion-photo figcaption { color: var(--ink-3); font-size: 12px; line-height: 1.5; }
 .repair-photo-detail { grid-column: 1 / -1; }
 .repair-photo-detail .completion-photo { max-width: 420px; }
+
+/* Compact thumbnail for the admin bookings table. */
+.completion-photo--thumb { gap: 0; }
+.completion-photo--thumb .completion-photo-frame { width: 72px; height: 54px; aspect-ratio: auto; border-radius: 8px; }
+.completion-photo--thumb .completion-photo-status { min-height: 0; font-size: 9px; }
+.admin-photo-cell { width: 88px; }
 .check-line { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
 .check-line input { margin-top: 3px; accent-color: var(--accent-2); }
 .service-receipt { grid-column: 1 / -1; margin-top: 18px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.025); display: flex; flex-direction: column; gap: 12px; }
