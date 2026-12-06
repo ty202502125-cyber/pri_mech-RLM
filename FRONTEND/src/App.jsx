@@ -22,6 +22,9 @@ import SquishSwitch from './components/SquishSwitch'
 import Folder from './components/Folder'
 import ProfileCard from './components/ProfileCard'
 import CardSwap from './components/CardSwap'
+import FoldText from './components/FoldText'
+import DotField from './components/DotField'
+import Stepper, { Step } from './components/Stepper'
 import mechanicPortrait from './assets/palluh.png'
 import './App.css'
 
@@ -718,9 +721,11 @@ function MechanicSection({ dark }) {
         </section>
         {showcasePhotos.length > 0 && <section className={'mech-builds mech-showcase' + (hlTarget === 'serviced' ? ' is-hl-target' : '')} id='mech-showcase' tabIndex={-1}>
           <div className='mech-builds-head'><div><h3 className='mech-block-h'>Serviced bike showcase</h3><p className='mech-builds-note'>Finished bicycles photographed at handover and shared with each rider’s permission.</p></div><span className='mech-build-count'>{showcaseCount} {showcaseCount === 1 ? 'bike serviced' : 'bikes serviced'}</span></div>
-          <div style={{ height: 600 }}>
+          <div className="serviced-showcase-stage">
             <CardSwap
               items={showcasePhotos.map(photo => ({ title: photo.caption || photo.service_name || 'Completed service', image: showcasePhotoUrl(photo.id), alt: photo.caption || `${photo.service_name || 'Completed'} bicycle`, icon: null }))}
+              width={620}
+              height={460}
               delay={4000}
               cardDistance={60}
               verticalDistance={70}
@@ -961,13 +966,12 @@ function Home({ dark }) {
         scrollTrigger: { trigger: '.section-alt', start: 'top 86%', once: true },
       })
 
-      gsap.from('.process-card', {
+      gsap.from('.process-stepper', {
         y: 34,
         opacity: 0,
         duration: 0.65,
         ease: 'power3.out',
-        stagger: 0.1,
-        scrollTrigger: { trigger: '.process-grid', start: 'top 86%', once: true },
+        scrollTrigger: { trigger: '.process-stepper', start: 'top 86%', once: true },
       })
 
       gsap.from('.mech-section', {
@@ -1169,18 +1173,37 @@ function Home({ dark }) {
           <div className="col">
             <span className="eyebrow">A simple process</span>
             <h2 className="section-h2">From first message<br />to first ride back.</h2>
-            <div className="process-grid">
-              {[
-                { step: 'Step one',   title: "Tell us what's up",      body: "Choose a service, describe what you've noticed, and suggest a time." },
-                { step: 'Step two',   title: 'Get a clear repair plan', body: 'The mechanic reviews your request, confirms a slot, and answers any questions.' },
-                { step: 'Step three', title: 'Ride with confidence',    body: 'Approve the work, follow progress, and collect your bicycle.' },
-              ].map(c => (
-                <article className="process-card" key={c.step}>
-                  <span className="process-step-label">{c.step}</span>
-                  <h3>{c.title}</h3>
-                  <p>{c.body}</p>
-                </article>
-              ))}
+            <p className="process-intro">A clear three-step path from your first question to a bicycle that is ready for the road.</p>
+            <div className="process-stepper">
+              <Stepper
+                initialStep={1}
+                indicator="numbers"
+                orientation="horizontal"
+                transition="slide"
+                width={720}
+                radius={24}
+                frame
+                linear={false}
+                disableStepIndicators={false}
+                showFooter
+                backButtonText="Back"
+                nextButtonText="Next step"
+                completeButtonText="Start again"
+                theme={dark ? 'dark' : 'light'}
+                accentColor={dark ? '#9ae6ff' : '#0a6a7d'}
+              >
+                {[
+                  { step: 'Step one',   title: "Tell us what's up",      body: "Choose a service, describe what you've noticed, and suggest a time." },
+                  { step: 'Step two',   title: 'Get a clear repair plan', body: 'The mechanic reviews your request, confirms a slot, and answers any questions.' },
+                  { step: 'Step three', title: 'Ride with confidence',    body: 'Approve the work, follow progress, and collect your bicycle.' },
+                ].map(c => (
+                  <Step key={c.step} title={c.title}>
+                    <span className="process-step-label">{c.step}</span>
+                    <h3>{c.title}</h3>
+                    <p>{c.body}</p>
+                  </Step>
+                ))}
+              </Stepper>
             </div>
           </div>
         </section>
@@ -1300,23 +1323,18 @@ function ServicesPage({ dark }) {
         <PageBannerBackground dark={dark} />
         <div className="page-banner-col services-banner-col">
           <span className="eyebrow">The service menu</span>
-          <h1 className="page-h1 services-h1">What we do.</h1>
+          <h1 className="page-h1 services-h1"><FoldText text="What we do." fontSize="inherit" fontWeight="inherit" /></h1>
           <p className="page-lead services-lead">
             Starting prices and time estimates are guides. We confirm the right service
             and any parts needed before work begins.
           </p>
-          <div className="services-banner-meta">
-            <span className="hero-pill"><span className="hero-pill-dot" aria-hidden="true" />Transparent starting prices</span>
-            <span className="hero-pill"><span className="hero-pill-dot" aria-hidden="true" />Confirmed before work begins</span>
-            <span className="hero-pill"><span className="hero-pill-dot" aria-hidden="true" />Independent workshop in {CITY}</span>
-          </div>
         </div>
       </div>
       <main className="page-body services-body">
         <div className="section-hd services-hd">
           <div>
             <span className="eyebrow">Services &amp; pricing</span>
-            <h2 className="section-h2">Pick a service.<br />We'll confirm the rest.</h2>
+            <h2 className="section-h2"><FoldText text={"Pick a service.\nWe'll confirm the rest."} splitBy="line" fontSize="inherit" fontWeight="inherit" /></h2>
           </div>
           <p className="section-lead">Not sure which service you need? Submit a request describing what you've noticed — the mechanic will help you find the right next step.</p>
         </div>
@@ -1326,7 +1344,7 @@ function ServicesPage({ dark }) {
         <div className="cta-col">
           <div>
             <span className="eyebrow">Ready when you are</span>
-            <div className="cta-h2">Let's get your bike<br />feeling right.</div>
+              <div className="cta-h2"><FoldText text={"Let's get your bike\nfeeling right."} splitBy="line" fontSize="inherit" fontWeight="inherit" /></div>
           </div>
           <Link className="btn btn-ghost btn-lg cta-link" to="/book">
             Book a service
@@ -2544,7 +2562,7 @@ const toLocalInput = value => {
   return Number.isNaN(d.getTime()) ? '' : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
 
-function Modal({ title, onClose, wide, className = '', children }) {
+function Modal({ title, onClose, wide, draggable = false, className = '', children }) {
   // Presentation-layer exit: keep mounted briefly so it can animate out symmetrically.
   const [closing, setClosing] = useState(false)
   const closeTimer = useRef(null)
@@ -2552,6 +2570,12 @@ function Modal({ title, onClose, wide, className = '', children }) {
   useEffect(() => { onCloseRef.current = onClose }, [onClose])
 
   const closingRef = useRef(false)
+  const dragRef = useRef(null)
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 })
+  const [dragging, setDragging] = useState(false)
+  const resizeRef = useRef(null)
+  const [panelSize, setPanelSize] = useState(null)
+  const [resizing, setResizing] = useState(false)
   const requestClose = useCallback(() => {
     if (closingRef.current) return
     closingRef.current = true
@@ -2561,6 +2585,81 @@ function Modal({ title, onClose, wide, className = '', children }) {
   }, [])
 
   useEffect(() => () => clearTimeout(closeTimer.current), [])
+
+  const startDrag = useCallback(event => {
+    if (!draggable || event.button === 2) return
+    event.preventDefault()
+    const rect = dialogRef.current?.getBoundingClientRect()
+    dragRef.current = {
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: dragOffset.x,
+      originY: dragOffset.y,
+      width: rect?.width || 0,
+      height: rect?.height || 0
+    }
+    setDragging(true)
+  }, [draggable, dragOffset.x, dragOffset.y])
+
+  useEffect(() => {
+    if (!dragging) return undefined
+    const move = event => {
+      if (!dragRef.current) return
+      const drag = dragRef.current
+      const baseLeft = (window.innerWidth - drag.width) / 2
+      const baseTop = (window.innerHeight - drag.height) / 2
+      const nextX = drag.originX + event.clientX - drag.startX
+      const nextY = drag.originY + event.clientY - drag.startY
+      setDragOffset({
+        x: Math.max(16 - baseLeft, Math.min(window.innerWidth - drag.width - 16 - baseLeft, nextX)),
+        y: Math.max(16 - baseTop, Math.min(window.innerHeight - drag.height - 16 - baseTop, nextY))
+      })
+    }
+    const end = () => {
+      dragRef.current = null
+      setDragging(false)
+    }
+    window.addEventListener('pointermove', move, { passive: true })
+    window.addEventListener('pointerup', end, { once: true })
+    window.addEventListener('pointercancel', end, { once: true })
+    return () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', end)
+      window.removeEventListener('pointercancel', end)
+    }
+  }, [dragging, requestClose])
+
+  const startResize = useCallback(event => {
+    if (!draggable) return
+    event.preventDefault()
+    event.stopPropagation()
+    const rect = dialogRef.current?.getBoundingClientRect()
+    if (!rect) return
+    resizeRef.current = { startX: event.clientX, startY: event.clientY, width: rect.width, height: rect.height }
+    setPanelSize({ width: rect.width, height: rect.height })
+    setResizing(true)
+  }, [draggable])
+
+  useEffect(() => {
+    if (!resizing) return undefined
+    const move = event => {
+      const resize = resizeRef.current
+      if (!resize) return
+      setPanelSize({
+        width: Math.max(360, Math.min(window.innerWidth - 32, resize.width + event.clientX - resize.startX)),
+        height: Math.max(360, Math.min(window.innerHeight - 32, resize.height + event.clientY - resize.startY))
+      })
+    }
+    const end = () => { resizeRef.current = null; setResizing(false) }
+    window.addEventListener('pointermove', move, { passive: true })
+    window.addEventListener('pointerup', end, { once: true })
+    window.addEventListener('pointercancel', end, { once: true })
+    return () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', end)
+      window.removeEventListener('pointercancel', end)
+    }
+  }, [resizing])
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
@@ -2596,12 +2695,14 @@ function Modal({ title, onClose, wide, className = '', children }) {
 
   return (
     <div className={'modal-backdrop' + (closing ? ' is-closing' : '')} onMouseDown={event => { if (event.target === event.currentTarget) requestClose() }}>
-      <div ref={dialogRef} tabIndex={-1} className={'modal' + (wide ? ' modal-wide' : '') + (className ? ` ${className}` : '')} role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={dialogRef} tabIndex={-1} style={draggable ? { width: panelSize ? `${panelSize.width}px` : undefined, height: panelSize ? `${panelSize.height}px` : undefined, transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)` } : undefined} className={'modal' + (wide ? ' modal-wide' : '') + (className ? ` ${className}` : '') + ((dragging || resizing) ? ' is-dragging' : '')} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-hd">
+          {draggable && <span className="modal-drag-handle" onPointerDown={startDrag} role="button" tabIndex="0" aria-label="Drag service editor to the right to close"><i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" /></span>}
           <h3>{title}</h3>
           <button type="button" className="btn btn-outline btn-sm" onClick={requestClose}>Close</button>
         </div>
         {children}
+        {draggable && <span className="modal-resize-handle" onPointerDown={startResize} role="button" tabIndex="0" aria-label="Resize service editor" />}
       </div>
     </div>
   )
@@ -2678,7 +2779,7 @@ function durationInMinutes(values, name) {
 /* ── Admin: catalog forms ─────────────────────────────────── */
 function ServiceForm({ item, busy, onSubmit }) {
   return (
-    <form className="workspace-form" onSubmit={onSubmit}>
+    <form className="workspace-form service-form" onSubmit={onSubmit}>
       <label className="field-label">Service name<input name="name" defaultValue={item?.name} required minLength={2} maxLength={120} /></label>
       <label className="field-label">Description<textarea name="description" defaultValue={item?.description} rows={3} required maxLength={2000} /></label>
       <label className="field-label">{item ? 'Replace service picture' : 'Service picture'} <span className="field-opt">Optional</span><input name="image" type="file" accept="image/jpeg,image/png,image/webp" /><span className="file-input-note">{item ? 'Leave empty to keep the current picture. ' : ''}JPEG, PNG, or WebP · up to 5 MB. This appears in the public service carousel.</span>{item?.image_url && <img className="profile-image-preview service-image-preview" src={mediaUrl(item.image_url)} alt="Current service preview" />}</label>
@@ -2686,9 +2787,13 @@ function ServiceForm({ item, busy, onSubmit }) {
         <label className="field-label">Starting price (PHP)<input name="startingPrice" type="number" min="0" step="0.01" defaultValue={item?.starting_price} required /></label>
       </div>
       <DurationField label="Estimated service duration" name="estimatedDuration" defaultMinutes={Number(item?.estimated_minutes ?? 60)} />
-      <label className="workspace-check"><input name="requiresInspection" type="checkbox" defaultChecked={Boolean(item?.requires_inspection)} /> Requires inspection</label>
-      {item && <label className="workspace-check"><input name="isActive" type="checkbox" defaultChecked={Boolean(item.is_active)} /> Visible to customers</label>}
-      <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : item ? 'Save service' : 'Add service'}</button>
+      <div className="service-form-options">
+        <label className="workspace-check"><input name="requiresInspection" type="checkbox" defaultChecked={Boolean(item?.requires_inspection)} /><span>Inspection required</span></label>
+        {item && <label className="workspace-check"><input name="isActive" type="checkbox" defaultChecked={Boolean(item.is_active)} /><span>Visible</span></label>}
+      </div>
+      <div className="service-form-actions">
+        <button className="btn btn-primary" disabled={busy}>{busy ? 'Saving…' : item ? 'Save changes' : 'Create service'}</button>
+      </div>
     </form>
   )
 }
@@ -2844,7 +2949,7 @@ function AdminCatalog({ section }) {
   const Form = cfg.Form
   const errorBox = error && <div className="msg msg-error" role="alert">{error}</div>
   return (
-    <section className="admin-catalog-panel">
+    <section className={'admin-catalog-panel' + (section === 'services' ? ' admin-services-panel' : '')}>
       <div className="table-bar">
         <div><h2>{cfg.label}</h2><p>{cfg.blurb}</p></div>
         <div className="table-bar-actions">
@@ -2857,7 +2962,7 @@ function AdminCatalog({ section }) {
       {notice && <div className="msg msg-success" role="status">{notice}</div>}
       {loading ? <p className="muted">Loading…</p> : items.length ? <div className="admin-swipe-list">{rows}</div> : <p className="muted">{'No ' + cfg.label.toLowerCase() + ' yet. Use the add button to create one.'}</p>}
       {modal && (
-        <Modal title={(modal.item ? 'Edit ' : 'Add ') + cfg.one.toLowerCase()} onClose={() => { setModal(null); setError('') }}>
+        <Modal draggable={section === 'services'} className={section === 'services' ? `service-editor-modal ${modal.item ? 'is-editing' : 'is-adding'}` : ''} title={(modal.item ? 'Edit ' : 'Add ') + cfg.one.toLowerCase()} onClose={() => { setModal(null); setError('') }}>
           {errorBox}
           <Form item={modal.item} busy={busy} onSubmit={event => submit(event, modal.item)} />
         </Modal>
@@ -3118,7 +3223,20 @@ function AdminPayments() {
       <div className="table-bar">
         <div><h2>Payment verification</h2><p>Payment proof is not treated as payment until you verify it. Full payment confirms the appointment.</p></div>
         <div className="table-bar-actions">
-          <label className="admin-filter-label">Status<select aria-label="Filter payments by status" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">All statuses</option><option value="pending">Pending</option><option value="submitted">Submitted</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select></label>
+          <div className="admin-filter-label">
+            <span>Status</span>
+            <HeroDropdown
+              className="admin-payments-status-dropdown"
+              ariaLabel="Filter payments by status"
+              header="Payment status"
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: 'all', label: 'All statuses' },
+                ...['pending', 'submitted', 'verified', 'rejected'].map(status => ({ value: status, label: label(status) })),
+              ]}
+            />
+          </div>
           <span className="count-chip">{shownTransactions.length} shown</span>
           <button className="btn btn-outline btn-sm" type="button" onClick={load}>Refresh</button>
         </div>
@@ -3487,6 +3605,26 @@ function AppShell() {
   return (
     <>
       <CursorEffects />
+      <DotField
+        className="site-dot-field"
+        gradientFrom="#5227FF"
+        gradientTo="#FF9FFC"
+        dotRadius={1.15}
+        dotSpacing={18}
+        cursorRadius={230}
+        bulgeStrength={0.52}
+        glowRadius={145}
+        pattern="grid"
+        glowColor="#ffffff"
+        gradientAngle={135}
+        glowIntensity={0.62}
+        baseOpacity={0.34}
+        speed={0.3}
+        interactive
+        holdToZoom
+        intro
+        lightMode={!dark}
+      />
       <ScrollProgress />
       <Header user={user} onLogout={logout} dark={dark} onToggleTheme={() => setDark(current => !current)} />
       <ScrollManager />

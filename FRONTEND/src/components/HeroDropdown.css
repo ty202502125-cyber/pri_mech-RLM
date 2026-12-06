@@ -177,6 +177,16 @@
   .hero-dropdown__item { animation: none; }
 }
 
+.hero-dropdown.admin-payments-status-dropdown {
+  width: 180px;
+  min-width: 180px;
+}
+
+.hero-dropdown.admin-payments-status-dropdown .hero-dropdown__popover {
+  min-width: 210px;
+}
+
 @media (max-width: 760px) {
   .hero-dropdown { min-width: 0; }
+  .hero-dropdown.admin-payments-status-dropdown { width: 100%; min-width: 0; }
 }

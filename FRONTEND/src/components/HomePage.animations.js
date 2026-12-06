@@ -47,7 +47,7 @@ export function useProcessEntrance() {
 
     const tl = gsap.timeline({ delay: 0.1 })
 
-    tl.from('.process-card', {
+    tl.from('.process-stepper', {
       y: 30,
       opacity: 0,
       rotate: -15,
