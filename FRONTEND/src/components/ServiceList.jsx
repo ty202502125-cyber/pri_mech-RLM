@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { money } from '../utils/formatters'
 import { useServices } from '../hooks/useServices'
-import Carousel from './Carousel'
+import CircularGallery from './CircularGallery'
 
 const CAROUSEL_IMAGES = [
   'photo-1506744038136-46273834b3fb',
@@ -37,28 +37,51 @@ function useRevealOnce() {
   }, [])
 }
 
+function WrenchMark() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+    </svg>
+  )
+}
+
 function ServiceGrid({ services }) {
   useRevealOnce()
   return (
     <div className="svc-grid">
       {services.map((s, i) => {
-        const imgSrc =
-          serviceImageUrl(s.image_url) ||
-          `https://images.unsplash.com/${CAROUSEL_IMAGES[i % CAROUSEL_IMAGES.length]}?w=900&q=80&auto=format&fit=crop`
+        /* Only real uploaded/service photos render; services without one get a
+           themed index tile (stock CAROUSEL_IMAGES are landscapes unrelated to
+           the service and read as placeholder filler in the grid). */
+        const imgSrc = serviceImageUrl(s.image_url)
+        const index = String(i + 1).padStart(2, '0')
         return (
           <article className="svc-card reveal" key={s.id} style={{ transitionDelay: `${(i % 3) * 90}ms` }}>
             <div className="svc-card-media">
-              <img src={imgSrc} alt={s.name} loading="lazy" />
+              {imgSrc ? (
+                <img src={imgSrc} alt={s.name} loading="lazy" />
+              ) : (
+                <div className="svc-card-fallback" aria-hidden="true">
+                  <div className="svc-card-fallback-inner">
+                    <span className="svc-card-fallback-index">{index}</span>
+                    <WrenchMark />
+                  </div>
+                </div>
+              )}
             </div>
-            <span className="svc-kicker">{s.requires_inspection ? 'Inspection first' : 'Workshop service'}</span>
+            <div className="svc-top">
+              <span className="svc-kicker">{s.requires_inspection ? 'Inspection first' : 'Workshop service'}</span>
+              <span className="svc-index">{index}</span>
+            </div>
             <h3 className="svc-name">{s.name}</h3>
             <p className="svc-desc">{s.description || 'A careful workshop service with clear recommendations for your bicycle.'}</p>
             <div className="svc-foot">
-              <span className="svc-price">From {money(s.starting_price)}</span>
+              <span className="svc-price"><small>From</small>{money(s.starting_price)}</span>
               <span className="svc-dur">{s.estimated_minutes} min</span>
             </div>
-            <Link className="svc-book" to={`/book?service=${s.id}`}>
+            <Link className="btn btn-outline btn-sm svc-book-btn" to={`/book?service=${s.id}`}>
               Book this service
+              <span className="svc-book-arrow" aria-hidden="true">â†’</span>
             </Link>
           </article>
         )
@@ -73,50 +96,56 @@ function serviceImageUrl(value) {
   return `${apiOrigin}${value}`
 }
 
-function ServiceCarousel({ services }) {
+function ServiceCarousel({ services, dark }) {
   const items = services.map((s, i) => ({
-    id: s.id,
     image: serviceImageUrl(s.image_url) || `https://images.unsplash.com/${CAROUSEL_IMAGES[i % CAROUSEL_IMAGES.length]}?w=900&q=80&auto=format&fit=crop`,
     alt: s.name,
-    title: s.name,
-    description: `${s.description || 'A careful workshop service with clear recommendations for your bicycle.'} From ${money(s.starting_price)} · ${s.estimated_minutes} min.`
+    text: s.name,
+    description: s.description || 'A careful workshop service with clear recommendations for your bicycle.',
+    price: money(s.starting_price),
+    duration: `${s.estimated_minutes} min`,
+    inspection: s.requires_inspection
   }))
 
   return (
     <div className="svc-carousel">
-      <Carousel
+      <CircularGallery
         items={items}
-        baseWidth={300}
-        aspectRatio={1.25}
-        effect="tilt"
-        indicator="dots"
-        frame
-        arrows={false}
-        loop={false}
-        autoplay={false}
-        autoplayDelay={3000}
-        pauseOnHover={false}
-        theme="dark"
-        peek={0}
-        gap={16}
-        radius={12}
-        draggable
-        round={false}
+        bend={3}
+        textColor={dark ? '#ffffff' : '#17181d'}
+        borderRadius={0.05}
+        font='700 30px "Sora", sans-serif'
+        scrollEase={0.05}
+        itemSize={1}
+        itemAspect={0.78}
+        gap={0.26}
+        wave={1}
+        fadeEdges={0.12}
+        shadow={0.25}
+        scrollSpeed={2}
+        autoScroll={0}
+        snap
+        grayscale={false}
+        showTitles
+        openOnClick
+        intro
       />
     </div>
   )
 }
 
-export default function ServiceList({ variant = 'grid' }) {
+export default function ServiceList({ variant = 'grid', dark }) {
   const { services, error, loading } = useServices()
 
   if (error) return <p className="inline-err">{error}</p>
-  if (loading) return <p className="muted">Loading servicesâ€¦</p>
+  if (loading) return <p className="muted">Loading servicesÃ¢â‚¬Â¦</p>
   if (!services.length) return <p className="muted">No services listed yet.</p>
 
   return variant === 'carousel'
-    ? <ServiceCarousel services={services} />
+    ? <ServiceCarousel services={services} dark={dark} />
     : <ServiceGrid services={services} />
 }
+
+
 
 

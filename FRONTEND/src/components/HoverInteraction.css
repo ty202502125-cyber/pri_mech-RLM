@@ -1,0 +1,26 @@
+.hover-interaction {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+
+.hover-interaction__label {
+  display: block;
+  min-width: 0;
+}
+
+.hover-interaction__icon {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  z-index: 2;
+  display: inline-flex;
+  pointer-events: none;
+}
+
+/* Touch devices have no hover — the static footer icon chip is used instead. */
+@media (hover: none) {
+  .hover-interaction__icon {
+    display: none;
+  }
+}

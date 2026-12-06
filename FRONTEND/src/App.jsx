@@ -13,11 +13,11 @@ import ShapeWaves from './ShapeWaves'
 import FluxLines from './FluxLines'
 import DepthCarousel from './components/DepthCarousel'
 import GooeyNav from './components/GooeyNav'
+import HoverInteraction from './components/HoverInteraction'
 import SwipeRow from './components/SwipeRow'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Delete02Icon, PencilEdit02Icon } from '@hugeicons/core-free-icons'
 import SquishSwitch from './components/SquishSwitch'
-import SplashCursor from './components/SplashCursor'
 import Lanyard from './components/Lanyard'
 import Folder from './components/Folder'
 import ProfileCard from './components/ProfileCard'
@@ -206,28 +206,34 @@ function Footer() {
           <span className="ftr-kicker">Talk to the mechanic</span>
           <div className="ftr-contact-links">
           <a className="ftr-email" href="mailto:abdallahpalluh@gmail.com">
-            <span className="ftr-email-icon"><ContactIcon type="email" /></span>
-            <span>
-              <small>Gmail</small>
-              <strong>abdallahpalluh@gmail.com</strong>
-            </span>
+            <span className="ftr-email-icon ftr-email-icon--static" aria-hidden="true"><ContactIcon type="email" /></span>
+            <HoverInteraction icon={<span className="ftr-email-icon"><ContactIcon type="email" /></span>}>
+              <span>
+                <small>Gmail</small>
+                <strong>abdallahpalluh@gmail.com</strong>
+              </span>
+            </HoverInteraction>
             <span className="ftr-arrow" aria-hidden="true">↗</span>
           </a>
           <a className="ftr-email" href="tel:+639530450592">
-            <span className="ftr-email-icon"><ContactIcon type="phone" /></span>
-            <span>
-              <small>Phone</small>
-              <strong>+63 953 045 0592</strong>
-            </span>
+            <span className="ftr-email-icon ftr-email-icon--static" aria-hidden="true"><ContactIcon type="phone" /></span>
+            <HoverInteraction icon={<span className="ftr-email-icon"><ContactIcon type="phone" /></span>}>
+              <span>
+                <small>Phone</small>
+                <strong>+63 953 045 0592</strong>
+              </span>
+            </HoverInteraction>
             <span className="ftr-arrow" aria-hidden="true">↗</span>
           </a>
           {socials.map(s => (
             <a className="ftr-email" key={s.label} href={s.href} target="_blank" rel="noreferrer">
-              <span className="ftr-email-icon"><ContactIcon type={s.icon} /></span>
-              <span>
-                <small>{s.label}</small>
-                <strong>{s.cta} profile</strong>
-              </span>
+              <span className="ftr-email-icon ftr-email-icon--static" aria-hidden="true"><ContactIcon type={s.icon} /></span>
+              <HoverInteraction icon={<span className="ftr-email-icon"><ContactIcon type={s.icon} /></span>}>
+                <span>
+                  <small>{s.label}</small>
+                  <strong>{s.cta} profile</strong>
+                </span>
+              </HoverInteraction>
               <span className="ftr-arrow" aria-hidden="true">↗</span>
             </a>
           ))}
@@ -575,7 +581,7 @@ function CredentialFolder({ label, items, color = '#3d8bff' }) {
   </>
 }
 
-function MechanicSection() {
+function MechanicSection({ dark }) {
   const [profile, setProfile] = useState(null)
   const [builds, setBuilds] = useState([])
   const [displayBuilds, setDisplayBuilds] = useState([])
@@ -685,7 +691,7 @@ function MechanicSection() {
               <div><span className='mech-block-h'>Services.</span><p>Practical bicycle care for the way you ride.</p></div>
               <Link className='text-link' to='/services'>View all services</Link>
             </div>
-            <ServiceList variant='carousel' />
+            <ServiceList variant='carousel' dark={dark} />
           </div>
           {jsonArray(profile.expertise).length > 0 && <SkillsCarousel items={jsonArray(profile.expertise)} />}
         </> : <div className='mech-profile-notice'>
@@ -1049,7 +1055,7 @@ function Home({ dark }) {
           <ShapeWaves
             aria-hidden="true"
             className="shape-waves"
-            backgroundColor={dark ? '#050505' : '#f5f5f2'}
+            backgroundColor={dark ? '#050505' : '#e9e7e2'}
             color={dark ? '#8a8f9a' : '#a3adbc'}
             hoverColor={dark ? '#ffffff' : '#0b7285'}
             motionOverride={motionOverride}
@@ -1166,7 +1172,7 @@ function Home({ dark }) {
         </section>
 
         {/* Workshop profile */}
-        <MechanicSection />
+        <MechanicSection dark={dark} />
 
         {/* Tagline reveal — one orchestrated moment in the argument */}
         {/* Mechanic */}
@@ -1210,7 +1216,7 @@ function PageBannerBackground({ dark }) {
       <ShapeWaves
         aria-hidden="true"
         className="shape-waves"
-        backgroundColor={dark ? '#050505' : '#f5f5f2'}
+        backgroundColor={dark ? '#050505' : '#e9e7e2'}
         color={dark ? '#8a8f9a' : '#a3adbc'}
         hoverColor={dark ? '#ffffff' : '#0b7285'}
       />
@@ -1239,31 +1245,86 @@ function PageBannerBackground({ dark }) {
 }
 
 function ServicesPage({ dark }) {
+  const pageRef = useRef(null)
+
+  /* Service cards get the same quiet pointer light as the home grid.
+     Listener sits on the page root (delegation) so it survives the
+     async service list mounting after first render. */
+  useEffect(() => {
+    const root = pageRef.current
+    if (!root) return undefined
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+
+    const move = event => {
+      const card = event.target.closest?.('.svc-card')
+      if (!card || !root.contains(card)) {
+        root.querySelectorAll('.svc-card').forEach(c => {
+          c.style.removeProperty('--mx')
+          c.style.removeProperty('--my')
+        })
+        return
+      }
+      const rect = card.getBoundingClientRect()
+      card.style.setProperty('--mx', `${event.clientX - rect.left}px`)
+      card.style.setProperty('--my', `${event.clientY - rect.top}px`)
+    }
+
+    root.addEventListener('pointermove', move)
+    return () => {
+      root.removeEventListener('pointermove', move)
+      root.querySelectorAll('.svc-card').forEach(c => {
+        c.style.removeProperty('--mx')
+        c.style.removeProperty('--my')
+      })
+    }
+  }, [])
+
   return (
-    <>
-      <div className="page-banner page-banner-animated">
+    <div className="services-page" ref={pageRef}>
+      <div className="page-banner page-banner-animated services-banner">
         <PageBannerBackground dark={dark} />
-        <div className="page-banner-col">
+        <div className="page-banner-col services-banner-col">
           <span className="eyebrow">The service menu</span>
-          <h1 className="page-h1">What we do.</h1>
-          <p className="page-lead">
+          <h1 className="page-h1 services-h1">What we do.</h1>
+          <p className="page-lead services-lead">
             Starting prices and time estimates are guides. We confirm the right service
             and any parts needed before work begins.
           </p>
+          <div className="services-banner-meta">
+            <span className="hero-pill"><span className="hero-pill-dot" aria-hidden="true" />Transparent starting prices</span>
+            <span className="hero-pill"><span className="hero-pill-dot" aria-hidden="true" />Confirmed before work begins</span>
+            <span className="hero-pill"><span className="hero-pill-dot" aria-hidden="true" />Independent workshop in {CITY}</span>
+          </div>
         </div>
       </div>
-      <main className="page-body">
-        <ServiceList />
-        <div className="notice" style={{ marginTop: 'var(--s6)' }}>
-          Not sure which service you need? Submit a request describing what you've noticed —
-          the mechanic will help you find the right next step.
+      <main className="page-body services-body">
+        <div className="section-hd services-hd">
+          <div>
+            <span className="eyebrow">Services &amp; pricing</span>
+            <h2 className="section-h2">Pick a service.<br />We'll confirm the rest.</h2>
+          </div>
+          <p className="section-lead">Not sure which service you need? Submit a request describing what you've noticed — the mechanic will help you find the right next step.</p>
         </div>
-        <Link className="btn btn-primary" to="/book" style={{ marginTop: 'var(--s4)', display: 'inline-flex' }}>
-          Book a service
-        </Link>
+        <ServiceList />
       </main>
+      <section className="cta-section services-cta">
+        <div className="cta-col">
+          <div>
+            <span className="eyebrow">Ready when you are</span>
+            <div className="cta-h2">Let's get your bike<br />feeling right.</div>
+          </div>
+          <Link className="btn btn-ghost btn-lg cta-link" to="/book">
+            Book a service
+            <svg className="cta-link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7" />
+              <path d="M7 7h10v10" />
+            </svg>
+          </Link>
+        </div>
+      </section>
       <Footer />
-    </>
+    </div>
   )
 }
 
@@ -3278,24 +3339,6 @@ function AppShell() {
   return (
     <>
       <CursorEffects />
-      <SplashCursor
-        rainbow={false}
-        size={1}
-        force={1}
-        swirl={3}
-        trail={1}
-        clickSplash
-        colorSpeed={1}
-        intensity={1}
-        momentum={1}
-        shading={1}
-        glow={0}
-        quality="high"
-        intro
-        contained={false}
-        theme={dark ? 'dark' : 'light'}
-        zIndex={301}
-      />
       <ScrollProgress />
       <Header user={user} onLogout={logout} dark={dark} onToggleTheme={() => setDark(current => !current)} />
       <ScrollManager />
