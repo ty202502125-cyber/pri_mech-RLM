@@ -1,0 +1,182 @@
+/* HeroUI-style dropdown — popover scale/fade from the trigger corner,
+   check-indicator single selection, soft focused/hovered item states. */
+.hero-dropdown {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  min-width: 230px;
+}
+
+.hero-dropdown__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.hero-dropdown__trigger:hover {
+  border-color: color-mix(in srgb, var(--accent-2) 55%, var(--line-strong));
+  background: color-mix(in srgb, var(--accent-2) 7%, var(--surface-solid));
+}
+
+.hero-dropdown__trigger:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.hero-dropdown__trigger:active {
+  transform: scale(.99);
+}
+.hero-dropdown__trigger[data-pressed="true"] { transform: scale(.99); }
+
+.hero-dropdown__trigger-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hero-dropdown__chevron {
+  flex: none;
+  color: var(--ink-2);
+  transition: transform .2s cubic-bezier(.16, 1, .3, 1);
+}
+
+.hero-dropdown__chevron.is-open { transform: rotate(180deg); }
+
+.hero-dropdown__popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  min-width: max(100%, 230px);
+  max-height: min(340px, 70vh);
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-solid) 97%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .28), var(--shadow-sm);
+  will-change: transform, opacity;
+}
+
+.hero-dropdown__popover.is-align-start {
+  right: auto;
+  left: 0;
+}
+
+.hero-dropdown__header {
+  padding: 7px 9px 5px;
+  color: var(--ink-3);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.hero-dropdown__menu {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  animation: hero-dropdown-item-in .22s cubic-bezier(.16, 1, .3, 1) both;
+  animation-delay: var(--hero-item-delay, 0ms);
+  transition: background-color .12s ease, color .12s ease;
+}
+
+.hero-dropdown__item:hover,
+.hero-dropdown__item:focus-visible {
+  background: color-mix(in srgb, var(--accent-2) 10%, transparent);
+  outline: none;
+}
+
+.hero-dropdown__item:active {
+  background: color-mix(in srgb, var(--accent-2) 16%, transparent);
+}
+
+.hero-dropdown__item[data-selected="true"] {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.hero-dropdown__item[data-selected="true"]:hover,
+.hero-dropdown__item[data-selected="true"]:focus-visible {
+  background: color-mix(in srgb, var(--accent-2) 16%, transparent);
+}
+
+.hero-dropdown__indicator {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: var(--accent-2);
+}
+
+.hero-dropdown__indicator svg {
+  opacity: 0;
+  transform: scale(.6);
+  transition: opacity .16s ease, transform .16s cubic-bezier(.16, 1, .3, 1);
+}
+
+.hero-dropdown__item[data-selected="true"] .hero-dropdown__indicator svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.hero-dropdown__item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes hero-dropdown-item-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-dropdown__trigger,
+  .hero-dropdown__chevron,
+  .hero-dropdown__item,
+  .hero-dropdown__indicator svg { transition: none; }
+  .hero-dropdown__item { animation: none; }
+}
+
+@media (max-width: 760px) {
+  .hero-dropdown { min-width: 0; }
+}

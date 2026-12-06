@@ -19,7 +19,6 @@ class AdminContentController extends Controller
             'bio' => ['required', 'string', 'min:20', 'max:5000'],
             'highlights' => ['required', 'array', 'max:12'],
             'highlights.*.icon' => ['nullable', 'string', 'max:80'],
-            'highlights.*.iconImage' => ['nullable', 'string'],
             'highlights.*.val' => ['required', 'string', 'max:80'],
             'highlights.*.sub' => ['required', 'string', 'max:160'],
             'expertise' => ['required', 'array', 'max:24'],
@@ -33,13 +32,6 @@ class AdminContentController extends Controller
             'agreements.*.title' => ['required', 'string', 'max:250'],
             'agreements.*.image' => ['nullable', 'string'],
         ]);
-
-        foreach ($data['highlights'] as &$highlight) {
-            if (! empty($highlight['iconImage'])) {
-                $highlight['iconImage'] = $this->storeProfileImage($highlight['iconImage']);
-            }
-        }
-        unset($highlight);
 
         foreach ($data['expertise'] as &$expertise) {
             if (! empty($expertise['image'])) {

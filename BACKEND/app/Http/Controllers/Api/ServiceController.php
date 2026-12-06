@@ -21,11 +21,28 @@ class ServiceController extends Controller
         return response()->json(['services' => $services]);
     }
 
-    public function bookingStatus(): JsonResponse
+    public function bookingStatus(AvailabilityService $availability): JsonResponse
     {
         $setting = DB::table('app_settings')->where('setting_key', 'booking_enabled')->value('setting_value');
+        $now = CarbonImmutable::now($availability->timezone());
+        $schedule = DB::table('availability_schedules')->where('day_of_week', $now->dayOfWeek)->first();
+        $time = $now->format('H:i:s');
+        $withinWorkingHours = $schedule
+            && (bool) $schedule->is_working_day
+            && $schedule->opens_at
+            && $schedule->closes_at
+            && $time >= $schedule->opens_at
+            && $time < $schedule->closes_at;
 
-        return response()->json(['enabled' => $setting !== 'false']);
+        if ($withinWorkingHours && $schedule->break_starts_at && $schedule->break_ends_at) {
+            $withinWorkingHours = ! ($time >= $schedule->break_starts_at && $time < $schedule->break_ends_at);
+        }
+
+        return response()->json([
+            'enabled' => $setting !== 'false' && $withinWorkingHours,
+            'withinWorkingHours' => (bool) $withinWorkingHours,
+            'timezone' => $availability->timezone(),
+        ]);
     }
 
     public function schedules(): JsonResponse

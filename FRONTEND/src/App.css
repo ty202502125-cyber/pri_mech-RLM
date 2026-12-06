@@ -1328,6 +1328,24 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
 .mechanic-profile-editor .profile-editor-list { gap: 16px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
 .mechanic-profile-editor .profile-editor-heading { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .mechanic-profile-editor .profile-editor-row { padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-solid); }
+.mechanic-profile-editor .table-bar {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-2) 8%, var(--surface-solid)), var(--surface-solid));
+}
+.mechanic-profile-editor .table-bar p { margin-top: 8px; color: var(--ink-2); line-height: 1.6; }
+.mechanic-profile-editor .workspace-form { gap: 28px; }
+.mechanic-profile-editor .field-row { gap: 18px; }
+.mechanic-profile-editor .field-label { gap: 8px; color: var(--ink-2); font-size: 12px; font-weight: 750; letter-spacing: .02em; }
+.mechanic-profile-editor .field-label input,
+.mechanic-profile-editor .field-label textarea { margin-top: 0; border-color: var(--line-strong); background: color-mix(in srgb, var(--surface-solid) 88%, var(--accent-2)); }
+.mechanic-profile-editor .field-label input:focus,
+.mechanic-profile-editor .field-label textarea:focus { border-color: var(--accent-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-2) 16%, transparent); }
+.mechanic-profile-editor .profile-editor-list { gap: 14px; }
+.mechanic-profile-editor .profile-editor-heading { text-transform: none; }
+.mechanic-profile-editor .profile-editor-heading strong { color: var(--ink); font-family: var(--serif); font-size: 1.2rem; letter-spacing: -.02em; }
+.mechanic-profile-editor .profile-editor-row { gap: 16px; border-radius: 14px; box-shadow: 0 8px 20px rgba(0, 0, 0, .06); }
+.mechanic-profile-editor .profile-editor-row:hover { border-color: color-mix(in srgb, var(--accent-2) 42%, var(--line)); }
+.mechanic-profile-editor .file-input-note { line-height: 1.45; }
+.mechanic-profile-editor > .workspace-form > .btn-primary { align-self: flex-start; min-width: 180px; }
 .admin-bookings-panel .booking-requests-table .status { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 132px; padding: 7px 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 10px; font-weight: 800; line-height: 1.2; letter-spacing: .045em; }
 .admin-bookings-panel .booking-requests-table .status::before { content: ''; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 16%, transparent); }
 .admin-bookings-panel .booking-requests-table .status-awaiting_payment,
@@ -3872,128 +3890,6 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
 }
 
 /* ════════════════════════════════════════════════════════════
-   MECHANIC HIGHLIGHTS v6 — flip photo, system highlight card.
-   Front = val + sub + hint. Back = photo. 3D flip on inner only.
-   No transform on .mech-highlights / .mech-hl container (lightbox-safe).
-   iconImage field reused as highlight photo; admin label updated.
-   ════════════════════════════════════════════════════════════ */
-.mech-hl-flip {
-  appearance: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  width: 100%;
-  perspective: 1200px;
-  align-self: stretch;
-}
-.mech-highlights > .mech-hl.mech-hl-flip { padding: 0; }
-.mech-hl-flip-inner {
-  display: grid;
-  width: 100%;
-  min-height: 100%;
-  transform-style: preserve-3d;
-  transition: transform .65s cubic-bezier(.22, 1, .36, 1);
-}
-.mech-hl-flip.is-flipped .mech-hl-flip-inner { transform: rotateY(180deg); }
-.mech-hl-face {
-  grid-area: 1 / 1;
-  min-width: 0;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-.mech-hl-front {
-  display: flex;
-  align-items: center;
-  padding: 20px 24px;
-  background: transparent;
-}
-.mech-highlights > .mech-hl:first-child .mech-hl-front { padding: 24px; }
-.mech-hl-back {
-  position: relative;
-  transform: rotateY(180deg);
-  overflow: hidden;
-  min-height: 160px;
-  background: var(--bg-elev, var(--surface));
-}
-.mech-highlights > .mech-hl:first-child .mech-hl-back { min-height: 220px; }
-.mech-hl-photo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.mech-hl-back-caption {
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 32px 20px 16px;
-  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, .62));
-  color: #fff;
-}
-.mech-hl-back-caption strong { font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
-.mech-hl-back-caption span { font-size: 12px; font-weight: 600; color: rgba(255,255,255,.82); white-space: nowrap; }
-.mech-hl-flip-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 14px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--accent-2);
-  letter-spacing: .01em;
-}
-.mech-hl-flip-hint::before {
-  content: "";
-  width: 18px;
-  height: 1px;
-  background: currentColor;
-  opacity: .7;
-}
-@media (hover: hover) and (pointer: fine) {
-  .mech-hl-flip:hover .mech-hl-flip-hint { color: var(--ink); }
-  .mech-hl-flip:hover .mech-hl-front { background: color-mix(in srgb, var(--accent-2) 5%, var(--surface, var(--bg-elev))); }
-}
-.mech-hl-flip:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-  z-index: 2;
-}
-/* v5 specificity bridge: front face body/val/sub mirror promoted styles */
-.mech-highlights > .mech-hl .mech-hl-face .mech-hl-body { display: flex; flex-direction: column; min-width: 0; width: 100%; }
-.mech-highlights > .mech-hl .mech-hl-face .mech-hl-val {
-  display: block; margin: 0; font-family: var(--serif);
-  font-size: clamp(28px, 3vw, 34px); line-height: 1.05; letter-spacing: -.03em;
-  font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: break-word;
-}
-.mech-highlights > .mech-hl:first-child .mech-hl-face .mech-hl-val { font-size: clamp(36px, 4.2vw, 48px); line-height: 1; }
-.mech-highlights > .mech-hl .mech-hl-face .mech-hl-sub {
-  display: block; margin-top: 8px; font-family: var(--font); font-size: 14px;
-  line-height: 1.45; font-weight: 500; color: var(--ink-3); letter-spacing: 0; text-transform: none;
-}
-@media (max-width: 640px) {
-  .mech-highlights > .mech-hl.mech-hl-flip { flex: 0 0 100%; }
-  .mech-hl-front { padding: 20px 24px; }
-  .mech-hl-back { min-height: 180px; }
-  .mech-highlights > .mech-hl:first-child .mech-hl-back { min-height: 200px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mech-hl-flip-inner { transition: none !important; transform: none !important; }
-  .mech-hl-flip .mech-hl-back { display: none; }
-  .mech-hl-flip.is-flipped .mech-hl-front { display: none; }
-  .mech-hl-flip.is-flipped .mech-hl-back { display: block; transform: none; }
-  .mech-hl-flip .mech-hl-face { backface-visibility: visible; -webkit-backface-visibility: visible; }
-}
-
-/* ════════════════════════════════════════════════════════════
    MECHANIC HIGHLIGHTS v7 — support-rail balance.
    The numeric readouts stay compact; the location readout gets
    the remaining width so "Zamboanga City" is not squeezed into
@@ -4026,6 +3922,77 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
   .mech-highlights > .mech-hl:not(:first-child) {
     padding-block: 26px;
   }
+}
+
+/* ════════════════════════════════════════════════════════════
+   MECHANIC HIGHLIGHTS v8 — text-only tiles, linkable stats.
+   "Bicycles serviced" scrolls to the serviced-bike showcase and
+   "Service specialties" to the specialties carousel; the target
+   section wears .is-hl-target (hover/focus preview + post-click
+   flash). No photos, no flip.
+   ════════════════════════════════════════════════════════════ */
+.mech-highlights > .mech-hl.is-link {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mech-hl-link-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  color: var(--accent-2);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity .25s var(--ease), transform .25s var(--ease);
+}
+.mech-hl-link-arrow { display: inline-block; transition: transform .25s var(--ease); }
+.mech-highlights > .mech-hl.is-link::after {
+  content: "";
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent-2);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .3s var(--ease-out-strong, ease);
+}
+.mech-highlights > .mech-hl.is-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mech-highlights > .mech-hl.is-link:hover .mech-hl-link-hint,
+  .mech-highlights > .mech-hl.is-link:focus-visible .mech-hl-link-hint { opacity: 1; transform: none; }
+  .mech-highlights > .mech-hl.is-link:hover .mech-hl-link-arrow { transform: translateX(3px); }
+  .mech-highlights > .mech-hl.is-link:hover::after,
+  .mech-highlights > .mech-hl.is-link:focus-visible::after { transform: scaleX(1); }
+}
+@media (hover: none) {
+  /* No hover on touch — keep the destination hint visible. */
+  .mech-hl-link-hint { opacity: .9; transform: none; }
+}
+/* Highlight jump targets (serviced-bike showcase / featured builds /
+   skills & specialties). Programmatic focus only — no visible outline. */
+.mech-builds, .mech-skills { scroll-margin-top: calc(var(--header-h) + 28px); }
+.mech-builds:focus, .mech-skills:focus { outline: none; }
+.mech-builds.is-hl-target, .mech-skills.is-hl-target {
+  border-radius: var(--radius-sm, 12px);
+  background: color-mix(in srgb, var(--accent-2) 6%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent-2) 45%, transparent), inset 0 0 0 6px color-mix(in srgb, var(--accent-2) 10%, transparent);
+  transition: background .3s var(--ease), box-shadow .3s var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mech-hl-link-hint, .mech-hl-link-arrow,
+  .mech-highlights > .mech-hl.is-link::after,
+  .mech-builds.is-hl-target, .mech-skills.is-hl-target { transition-duration: .01ms !important; }
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -4852,4 +4819,91 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
 .svc-book-btn { margin-top: 18px; width: 100%; }
 .svc-book-btn .svc-book-arrow { transition: transform .25s var(--ease); }
 .svc-book-btn:hover .svc-book-arrow { transform: translateX(3px); }
+
+/* ════════════════════════════════════════════════════════════
+   MECHANIC PROFILE v8 — deduped public info + admin editor layout.
+   Name/role now live only on the photo card (sr-only heading keeps
+   semantics). Highlight tiles are text-only (see HIGHLIGHTS v8).
+   Admin editor: form + sticky live preview, section help/counts.
+   ════════════════════════════════════════════════════════════ */
+.mech-section .sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.mech-section .mech-info { padding-top: 6px; }
+.mech-section .mech-bio-text { font-size: 17px; line-height: 1.75; }
+.mechanic-profile-editor .profile-editor-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; align-items: start;
+}
+.mechanic-profile-editor .profile-editor-layout > .workspace-form { min-width: 0; width: 100%; }
+.mechanic-profile-editor .profile-editor-heading-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.mechanic-profile-editor .profile-editor-help {
+  font-family: var(--font); font-size: 12px; font-weight: 500; letter-spacing: 0;
+  text-transform: none; color: var(--ink-3); line-height: 1.45;
+}
+.mechanic-profile-editor .profile-editor-count {
+  margin-left: auto; flex: none; padding: 2px 9px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--accent-soft);
+  font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--accent-2);
+}
+.mechanic-profile-editor .highlight-editor-row { grid-template-columns: 150px minmax(0, 1fr) auto; }
+.mechanic-profile-editor .profile-editor-empty {
+  margin: 0; padding: 14px; border: 1px dashed var(--line); border-radius: 10px;
+  color: var(--ink-3); font-size: 13px; text-align: center;
+}
+.mechanic-profile-editor .profile-editor-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.mechanic-profile-editor .profile-editor-actions .btn-primary { min-width: 180px; }
+.mechanic-profile-editor .profile-editor-actions span { font-size: 12.5px; color: var(--ink-3); }
+
+.mechanic-profile-editor .profile-editor-preview {
+  position: sticky; top: calc(var(--header-h, 72px) + 16px);
+  padding: 18px; border: 1px solid var(--line-strong); border-radius: 18px;
+  background: var(--surface-solid); box-shadow: 0 14px 32px rgba(0, 0, 0, .1);
+}
+.mechanic-profile-editor .profile-editor-preview-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.mechanic-profile-editor .profile-editor-preview-head strong { font-family: var(--serif); font-size: 1.05rem; color: var(--ink); }
+.mechanic-profile-editor .profile-editor-preview-head span {
+  padding: 3px 9px; border-radius: 999px; background: var(--accent-soft);
+  font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-2);
+}
+.mechanic-profile-editor .profile-editor-preview-photo {
+  width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 38% 35%;
+  display: block; border-radius: 12px; border: 1px solid var(--line);
+}
+.mechanic-profile-editor .profile-editor-preview-name { margin-top: 14px; font-family: var(--serif); font-size: 22px; font-weight: 700; line-height: 1.15; color: var(--ink); }
+.mechanic-profile-editor .profile-editor-preview-role { margin-top: 4px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-2); }
+.mechanic-profile-editor .profile-editor-preview-bio {
+  margin-top: 10px; font-size: 13.5px; line-height: 1.65; color: var(--ink-2);
+  display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden;
+}
+.mechanic-profile-editor .profile-editor-preview-highlights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.mechanic-profile-editor .profile-editor-preview-tile { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 0; }
+.mechanic-profile-editor .profile-editor-preview-tile strong { display: block; font-family: var(--serif); font-size: 20px; line-height: 1.1; color: var(--ink); overflow-wrap: break-word; }
+.mechanic-profile-editor .profile-editor-preview-tile span { display: block; margin-top: 3px; font-size: 11px; line-height: 1.4; color: var(--ink-3); }
+.mechanic-profile-editor .profile-editor-preview-skills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.mechanic-profile-editor .profile-editor-preview-skills span { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--ink-2); }
+.mechanic-profile-editor .profile-editor-preview-note { margin-top: 12px; font-size: 12px; color: var(--ink-3); text-align: center; }
+
+@media (max-width: 1080px) {
+  .mechanic-profile-editor .profile-editor-layout { grid-template-columns: 1fr; }
+  .mechanic-profile-editor .profile-editor-preview { position: static; order: -1; }
+}
+@media (max-width: 720px) {
+  .mechanic-profile-editor .highlight-editor-row { grid-template-columns: 1fr; }
+  .mechanic-profile-editor .profile-editor-actions .btn-primary { width: 100%; }
+}
+
+/* ── My bookings folders — Pending / Completed (Folder book mode,
+   same treatment as Certifications & Licences) ── */
+.booking-folders { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; margin: 4px 0 26px; }
+.booking-folder-cell { display: grid; justify-items: center; align-content: start; gap: 8px; padding: 34px 4px 2px; min-width: 0; }
+.booking-folder-cell .folder-root { flex: none; }
+.booking-folder-caption { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); text-align: center; }
+.booking-folder-empty { padding: 22px 4px; }
+.account-bookings-page .booking-card.is-selected { border-color: var(--accent-2); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-2) 35%, transparent), var(--shadow-sm); }
+.account-bookings-page .booking-file-toggle { margin-top: 2px; white-space: nowrap; }
+@media (max-width: 760px) {
+  .booking-folders { grid-template-columns: 1fr; }
+  .booking-folder-cell .folder-root { transform: scale(.92); transform-origin: center top; }
+}
 

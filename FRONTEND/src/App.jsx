@@ -14,11 +14,11 @@ import FluxLines from './FluxLines'
 import DepthCarousel from './components/DepthCarousel'
 import GooeyNav from './components/GooeyNav'
 import HoverInteraction from './components/HoverInteraction'
+import HeroDropdown from './components/HeroDropdown'
 import SwipeRow from './components/SwipeRow'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Delete02Icon, PencilEdit02Icon } from '@hugeicons/core-free-icons'
 import SquishSwitch from './components/SquishSwitch'
-import Lanyard from './components/Lanyard'
 import Folder from './components/Folder'
 import ProfileCard from './components/ProfileCard'
 import CardSwap from './components/CardSwap'
@@ -410,7 +410,7 @@ function ImageLightbox({ src, alt, onClose }) {
    Powered by @animate-ui/react/primitives/carousel (Embla) for the scale/visible
    deck effect + dots/counter. ImageLightbox is portaled to body, so slide
    transforms are safe. Auto-advances every 3s; pauses on hover/focus or user toggle. */
-function SkillsCarousel({ items }) {
+function SkillsCarousel({ items, highlighted = false }) {
   const AUTO_TURN_MS = 3000
   const [paused, setPaused] = useState(false)
   const [userPaused, setUserPaused] = useState(false)
@@ -486,7 +486,7 @@ function SkillsCarousel({ items }) {
   }
 
   return (
-    <section className="mech-skills specialty-showcase specialty-deck"
+    <section className={'mech-skills specialty-showcase specialty-deck' + (highlighted ? ' is-hl-target' : '')} id='mech-specialties' tabIndex={-1}
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)} onBlurCapture={() => setPaused(false)}>
       <header className="specialty-head">
@@ -590,7 +590,9 @@ function MechanicSection({ dark }) {
   const [showcaseCount, setShowcaseCount] = useState(0)
   const [shuffleTick, setShuffleTick] = useState(0)
   const [bookingEnabled, setBookingEnabled] = useState(null)
-  const [flippedHls, setFlippedHls] = useState({})
+  const [hlTarget, setHlTarget] = useState(null)
+  const hlFlashTimer = useRef(null)
+  useEffect(() => () => window.clearTimeout(hlFlashTimer.current), [])
   useEffect(() => {
     api.get('/mechanic-profile').then(({ data }) => setProfile(data.profile)).catch(() => setProfile(null))
     api.get('/builds').then(({ data }) => { setBuilds(data.builds); setDisplayBuilds(data.builds) }).catch(() => {})
@@ -621,6 +623,30 @@ function MechanicSection({ dark }) {
     return () => window.clearInterval(id)
   }, [])
 
+  // "Bicycles serviced" jumps to the serviced-bike showcase (falling back to
+  // featured builds when no showcase photos are published); "Service
+  // specialties" jumps to the skills & specialties carousel. The target
+  // section is ring-highlighted on hover/focus and after the jump.
+  const highlightLink = (highlight) => {
+    const sub = String(highlight?.sub || '').toLowerCase()
+    if (sub.includes('bicycle') && sub.includes('serviced')) return { kind: 'serviced', hint: 'View serviced bicycles' }
+    if (sub.includes('specialt')) return { kind: 'specialties', hint: 'View service specialties' }
+    return null
+  }
+  const goToHighlightTarget = (link) => {
+    const targetId = link.kind === 'serviced'
+      ? (document.getElementById('mech-showcase') ? 'mech-showcase' : 'mech-builds')
+      : 'mech-specialties'
+    const target = document.getElementById(targetId)
+    if (!target) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+    setHlTarget(link.kind)
+    window.clearTimeout(hlFlashTimer.current)
+    hlFlashTimer.current = window.setTimeout(() => { hlFlashTimer.current = null; setHlTarget(null) }, 2400)
+    target.focus?.({ preventScroll: true })
+  }
+
   return (
     <section className='mech-section' id='mechanic'>
       <div className='mech-col'>
@@ -644,41 +670,29 @@ function MechanicSection({ dark }) {
               />
             </div>
             <div className='mech-info'>
-              <div className='mech-name-row'>
-                <div><div className='mech-name'>{profile.full_name}</div><div className='mech-role'>{profile.role}</div></div>
-              </div>
+              <h3 className='sr-only'>{profile.full_name} — {profile.role}</h3>
               <p className='mech-bio-text'>{profile.bio || 'Spokes provides practical bicycle service for road bikes, mountain bikes, fixed-gear builds, and everyday commuters. Every repair starts with a careful inspection, a clear explanation, and options that fit the way you ride.'}</p>
               {jsonArray(profile.highlights).length > 0 && (
                 <div className='mech-highlights' aria-label='Workshop highlights'>
                   {jsonArray(profile.highlights).map((highlight, index) => {
-                    const photo = highlight.iconImage || highlight.image
-                    const flipped = Boolean(flippedHls[index])
+                    const link = highlightLink(highlight)
                     const cardKey = `${highlight.sub || highlight.val}-${index}`
-                    return photo ? (
-                      <button type='button' className={'mech-hl mech-hl-flip' + (flipped ? ' is-flipped' : '')} key={cardKey} aria-pressed={flipped} aria-label={`${highlight.val}. ${highlight.sub}. ${flipped ? 'Show details' : 'Show photo'}`} onClick={() => setFlippedHls(current => ({ ...current, [index]: !current[index] }))}>
-                        <span className='mech-hl-flip-inner'>
-                          <span className='mech-hl-face mech-hl-front'>
-                            <span className='mech-hl-body'>
-                              <strong className='mech-hl-val'>{highlight.val}</strong>
-                              <span className='mech-hl-sub'>{highlight.sub}</span>
-                              <span className='mech-hl-flip-hint' aria-hidden='true'>View photo</span>
-                            </span>
-                          </span>
-                          <span className='mech-hl-face mech-hl-back'>
-                            <img className='mech-hl-photo' src={mediaUrl(photo)} alt={`${highlight.val} highlight`} loading='lazy' />
-                            <span className='mech-hl-back-caption'>
-                              <strong>{highlight.val}</strong>
-                              <span>Tap to return</span>
-                            </span>
-                          </span>
-                        </span>
+                    const showTarget = () => setHlTarget(link.kind)
+                    // A pending post-click flash timer wins over blur/leave
+                    // (clicking moves focus to the target section, which blurs this tile).
+                    const hideTarget = () => { if (!hlFlashTimer.current) setHlTarget(null) }
+                    const body = <>
+                      <strong className='mech-hl-val'>{highlight.val}</strong>
+                      <span className='mech-hl-sub'>{highlight.sub}</span>
+                      {link && <span className='mech-hl-link-hint' aria-hidden='true'>{link.hint}<span className='mech-hl-link-arrow'>→</span></span>}
+                    </>
+                    return link ? (
+                      <button type='button' className='mech-hl is-link' key={cardKey} aria-label={`${highlight.val}, ${highlight.sub}. ${link.hint}`} onClick={() => goToHighlightTarget(link)} onMouseEnter={showTarget} onMouseLeave={hideTarget} onFocus={showTarget} onBlur={hideTarget}>
+                        <span className='mech-hl-body'>{body}</span>
                       </button>
                     ) : (
                       <div className='mech-hl' key={cardKey}>
-                        <div className='mech-hl-body'>
-                          <strong className='mech-hl-val'>{highlight.val}</strong>
-                          <span className='mech-hl-sub'>{highlight.sub}</span>
-                        </div>
+                        <div className='mech-hl-body'>{body}</div>
                       </div>
                     )
                   })}
@@ -693,16 +707,16 @@ function MechanicSection({ dark }) {
             </div>
             <ServiceList variant='carousel' dark={dark} />
           </div>
-          {jsonArray(profile.expertise).length > 0 && <SkillsCarousel items={jsonArray(profile.expertise)} />}
+          {jsonArray(profile.expertise).length > 0 && <SkillsCarousel items={jsonArray(profile.expertise)} highlighted={hlTarget === 'specialties'} />}
         </> : <div className='mech-profile-notice'>
           <div className={'mech-avail ' + (bookingEnabled === true ? 'is-open' : bookingEnabled === false ? 'is-paused' : 'is-checking')}><span className='mech-avail-dot' aria-hidden='true' /><span><strong>{bookingEnabled === true ? 'Accepting bookings' : bookingEnabled === false ? 'Bookings paused' : 'Checking availability'}</strong><small>{bookingEnabled === true ? 'New service requests are welcome' : bookingEnabled === false ? 'Please check back soon' : 'Availability updates automatically'}</small></span></div>
           <p>Mechanic profile details are not configured yet.</p>
         </div>}
-        <section className='mech-builds'>
+        <section className={'mech-builds' + (hlTarget === 'serviced' && !showcasePhotos.length ? ' is-hl-target' : '')} id='mech-builds' tabIndex={-1}>
           <div className='mech-builds-head'><div><h3 className='mech-block-h'>Featured bike builds</h3><p className='mech-builds-note'>A closer look at bikes prepared, tuned, and finished in the workshop.</p></div><span className='mech-build-count'>{builds.length} {builds.length === 1 ? 'build' : 'builds'}</span></div>
           <div className='mech-bike-wrap' key={`builds-${shuffleTick}`}>{displayBuilds.map(build => <article className='mech-build-card' key={build.id}><div className='mech-build-image'><PortfolioImage className='mech-bike-img' src={mediaUrl(build.image_url)} alt={build.title} /></div><div className='mech-bike-details'><h4>{build.title}</h4><p>Owner: <strong>{build.owner_name}</strong></p>{build.social_url && <a className='mech-owner-link' href={build.social_url} target='_blank' rel='noreferrer'>View owner socials</a>}</div></article>)}{!displayBuilds.length && <p className='muted'>Featured builds will appear here when the mechanic publishes them.</p>}</div>
         </section>
-        {showcasePhotos.length > 0 && <section className='mech-builds mech-showcase'>
+        {showcasePhotos.length > 0 && <section className={'mech-builds mech-showcase' + (hlTarget === 'serviced' ? ' is-hl-target' : '')} id='mech-showcase' tabIndex={-1}>
           <div className='mech-builds-head'><div><h3 className='mech-block-h'>Serviced bike showcase</h3><p className='mech-builds-note'>Finished bicycles photographed at handover and shared with each rider’s permission.</p></div><span className='mech-build-count'>{showcaseCount} {showcaseCount === 1 ? 'bike serviced' : 'bikes serviced'}</span></div>
           <div style={{ height: 600 }}>
             <CardSwap
@@ -1917,6 +1931,8 @@ function AccountPage({ user, dark }) {
   const [payments, setPayments] = useState([])
   const [paymentError, setPaymentError] = useState('')
   const [error, setError]       = useState('')
+  const [activeFolder, setActiveFolder] = useState('pending')
+  const [selectedBookingId, setSelectedBookingId] = useState(null)
 
   async function loadBookings() {
     const [bookingResult, paymentResult] = await Promise.allSettled([
@@ -1943,6 +1959,47 @@ function AccountPage({ user, dark }) {
     loadBookings()
   }, [])
 
+  /* Booking folders — Pending holds everything still moving (reviews,
+     payments, questions, repairs); Completed files finished requests. */
+  const pendingBookings = bookings.filter(item => item.status !== 'completed' && item.status !== 'cancelled')
+  const completedBookings = bookings.filter(item => item.status === 'completed' || item.status === 'cancelled')
+  const visibleBookings = activeFolder === 'pending' ? pendingBookings : activeFolder === 'completed' ? completedBookings : []
+  const pendingCount = pendingBookings.length
+  const completedCount = completedBookings.length
+
+  /* Default to whichever folder actually has bookings after loading. */
+  useEffect(() => {
+    if (!bookings.length) return
+    if (activeFolder === 'pending' && !pendingCount && completedCount) setActiveFolder('completed')
+    if (activeFolder === 'completed' && !completedCount && pendingCount) setActiveFolder('pending')
+  }, [bookings, activeFolder, pendingCount, completedCount])
+
+  /* Cards file in with a stagger whenever the open folder changes. */
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const cards = document.querySelectorAll('.account-bookings-page .booking-list .booking-card')
+    if (!cards.length) return
+    gsap.fromTo(cards, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out', stagger: 0.06, overwrite: true, clearProps: 'transform,opacity' })
+  }, [activeFolder, bookings])
+
+  const papersFor = (list, emptyTitle, emptyBody) => (list.length
+    ? list.slice(0, 6).map(item => ({
+      title: item.booking_ref,
+      description: `${item.service_name || 'Service'} · ${item.status.replaceAll('_', ' ')} · ${dt(item.scheduled_at || item.preferred_at)}`,
+    }))
+    : [{ title: emptyTitle, description: emptyBody }])
+
+  function openBookingFolder(group, booking) {
+    setActiveFolder(group)
+    if (!booking) return
+    setSelectedBookingId(booking.id)
+    /* Wait a beat so the newly-opened folder's list has mounted. */
+    window.setTimeout(() => {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      document.getElementById(`account-booking-${booking.id}`)?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' })
+    }, 80)
+  }
+
   return (
     <>
       <div className="page-banner page-banner-animated">
@@ -1967,11 +2024,70 @@ function AccountPage({ user, dark }) {
             <Link className="btn btn-primary" to="/book">Request a service</Link>
           </div>
         ) : (
-          <div className="booking-list">
-            {bookings.map((item, index) => {
-              const payment = payments.find(record => String(record.booking_id) === String(item.id))
-              return (
-                <article className="booking-card account-booking-card" key={item.id}>
+          <>
+            <div className="booking-folders">
+              <div className="booking-folder-cell">
+                <Folder
+                  label={`Pending · ${pendingBookings.length}`}
+                  items={papersFor(pendingBookings, 'No pending bookings', 'New requests and work in progress will be filed here.')}
+                  mode="book"
+                  variant="glass"
+                  layout="spread"
+                  color="#3d8bff"
+                  paperColor="#ffffff"
+                  tabPosition="right"
+                  openOn="click"
+                  open={activeFolder === 'pending'}
+                  onOpenChange={open => { if (open) { setActiveFolder('pending') } else { setActiveFolder(null) } setSelectedBookingId(null) }}
+                  size={1}
+                  frost={0.18}
+                  tilt={0.5}
+                  speed={1}
+                  bounce={0.3}
+                  peek
+                  intro
+                  draggable
+                  zoomOnClick={false}
+                  theme={dark ? 'dark' : 'light'}
+                  onItemClick={(_, index) => { const booking = pendingBookings[index]; if (booking) openBookingFolder('pending', booking) }}
+                />
+                <p className="booking-folder-caption">Waiting · in progress · needs action</p>
+              </div>
+              <div className="booking-folder-cell">
+                <Folder
+                  label={`Completed · ${completedBookings.length}`}
+                  items={papersFor(completedBookings, 'No completed bookings', 'Finished, paid and reviewed rides will be filed here.')}
+                  mode="book"
+                  variant="glass"
+                  layout="spread"
+                  color="#7ee2b8"
+                  paperColor="#ffffff"
+                  tabPosition="right"
+                  openOn="click"
+                  open={activeFolder === 'completed'}
+                  onOpenChange={open => { if (open) { setActiveFolder('completed') } else { setActiveFolder(null) } setSelectedBookingId(null) }}
+                  size={1}
+                  frost={0.18}
+                  tilt={0.5}
+                  speed={1}
+                  bounce={0.3}
+                  peek
+                  intro
+                  draggable
+                  zoomOnClick={false}
+                  theme={dark ? 'dark' : 'light'}
+                  onItemClick={(_, index) => { const booking = completedBookings[index]; if (booking) openBookingFolder('completed', booking) }}
+                />
+                <p className="booking-folder-caption">Serviced · handed over · reviewed</p>
+              </div>
+            </div>
+            {!activeFolder ? null : visibleBookings.length ? (
+              <div className="booking-list">
+                {visibleBookings.map(item => {
+                  const payment = payments.find(record => String(record.booking_id) === String(item.id))
+                  const isFileOpen = selectedBookingId === item.id
+                  return (
+                    <article className={`booking-card account-booking-card${isFileOpen ? ' is-selected' : ''}`} id={`account-booking-${item.id}`} key={item.id}>
                 <div>
                   <div className="booking-ref">{item.booking_ref} · {item.service_name}</div>
                   {item.group_ref && <div className="booking-ref">Request group {item.group_ref} · {item.payment_choice === 'together' ? 'pay together' : 'pay separately'}</div>}
@@ -1982,10 +2098,20 @@ function AccountPage({ user, dark }) {
                 <div className="booking-meta">
                   <span className={`status status-${item.status}`}>{item.status.replaceAll('_', ' ')}</span>
                   <span className="booking-time"><small>{item.scheduled_at ? 'Scheduled' : 'Preferred time'}</small>{dt(item.scheduled_at || item.preferred_at)}</span>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm booking-file-toggle"
+                    aria-expanded={isFileOpen}
+                    aria-controls={`account-booking-${item.id}`}
+                    onClick={() => setSelectedBookingId(current => current === item.id ? null : item.id)}
+                  >
+                    {isFileOpen ? 'Close file' : 'Open file'}
+                  </button>
                 </div>
+                {isFileOpen && <>
                 {(item.status === 'pending_review' || Number(item.photo_count) > 0) && <BookingPhotos booking={item} allowUpload={item.status === 'pending_review'} />}
                 {item.booking_group_id && item.payment_choice === 'together'
-                  && bookings.findIndex(booking => booking.booking_group_id === item.booking_group_id) === index
+                  && bookings.find(booking => booking.booking_group_id === item.booking_group_id)?.id === item.id
                   && <GroupBookingPayment bookings={bookings.filter(booking => booking.booking_group_id === item.booking_group_id)} paymentRecords={payments} onUpdated={loadBookings} />}
                 {item.status === 'awaiting_customer_response' && <BookingQuestionReply booking={item} onUpdated={loadBookings} />}
                 {item.status === 'awaiting_customer' && item.pending_reschedule_id && <BookingRescheduleResponse booking={item} onUpdated={loadBookings} />}
@@ -1996,10 +2122,15 @@ function AccountPage({ user, dark }) {
                 <BookingCancellation booking={item} onUpdated={loadBookings} />
                 <CustomerRepairPanel booking={item} />
                 {item.status === 'completed' && (item.review_id ? <div className="review-complete"><div className="review-complete-head"><div><strong>Review submitted</strong><span className="review-complete-note">Thank you for sharing your experience.</span></div><span className="review-complete-rating" aria-label={`${item.review_rating || 0} out of 5 stars`}>{'★'.repeat(Number(item.review_rating || 0))}{'☆'.repeat(5 - Number(item.review_rating || 0))}</span></div><div className="review-complete-meta">{item.review_is_anonymous ? 'Posted anonymously' : 'Posted by you'}</div>{item.review_comment && <p>{item.review_comment}</p>}</div> : <ReviewForm booking={item} onSubmitted={({ rating, comment, anonymous }) => setBookings(current => current.map(booking => booking.id === item.id ? { ...booking, review_id: `local-${item.id}`, review_rating: rating, review_comment: comment, review_is_anonymous: anonymous } : booking))} />)}
-                </article>
-              )
-            })}
-          </div>
+                </>}
+                    </article>
+                  )
+                })}
+              </div>
+            ) : (
+              <p className="muted booking-folder-empty">{activeFolder === 'pending' ? 'No pending bookings right now — new requests will appear here.' : 'No completed bookings yet — finished rides will appear here.'}</p>
+            )}
+          </>
         )}
         {paymentError && <div className="msg msg-error" role="alert">{paymentError}</div>}
       </main>
@@ -2855,10 +2986,19 @@ function AdminBookings() {
       <div className="table-bar">
         <div><h2>Booking requests</h2><p>Open a request to confirm a time, add a note or decline it.</p></div>
         <div className="table-bar-actions">
-          <label className="admin-status-filter">Filter by status<select aria-label="Filter by status" value={filter} onChange={event => setFilter(event.target.value)}>
-              <option value="all">All statuses</option>
-              {BOOKING_STATUSES.map(s => <option key={s} value={s}>{label(s)}</option>)}
-            </select></label>
+          <div className="admin-status-filter">
+            <span>Filter by status</span>
+            <HeroDropdown
+              ariaLabel="Filter by status"
+              header="Booking status"
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: 'all', label: 'All statuses' },
+                ...BOOKING_STATUSES.map(status => ({ value: status, label: label(status) })),
+              ]}
+            />
+          </div>
           <span className="count-chip">{shown.length} shown</span>
           <button className="btn btn-outline btn-sm" type="button" onClick={load}>Refresh</button>
         </div>
@@ -3115,7 +3255,7 @@ function AdminAvailability() {
 
 const EMPTY_MECHANIC_PROFILE = {
   full_name: '', role: '', bio: '',
-  highlights: [{ icon: '', iconImage: '', val: '', sub: '' }],
+  highlights: [{ icon: '', val: '', sub: '' }],
   expertise: [{ area: '', detail: '', image: '' }],
   licences: [],
   agreements: [],
@@ -3129,7 +3269,10 @@ function profileForm(profile = {}) {
     full_name: profile.full_name || '',
     role: profile.role || '',
     bio: profile.bio || '',
-    highlights: jsonArray(profile.highlights).length ? jsonArray(profile.highlights) : [{ icon: '', val: '', sub: '' }],
+    // Strip any legacy highlight photo field — stat tiles are text-only now.
+    highlights: jsonArray(profile.highlights).length
+      ? jsonArray(profile.highlights).map(({ icon, val, sub }) => ({ icon: icon || '', val: val || '', sub: sub || '' }))
+      : [{ icon: '', val: '', sub: '' }],
     expertise: jsonArray(profile.expertise).length ? jsonArray(profile.expertise) : [{ area: '', detail: '' }],
     licences,
     agreements: jsonArray(profile.agreements),
@@ -3187,23 +3330,23 @@ function AdminMechanicProfile() {
     <div className="table-bar"><div><h2>Public mechanic profile</h2><p>Profile details are stored in the database and shown on the public homepage.</p></div></div>
     {error && <div className="msg msg-error" role="alert">{error}</div>}
     {notice && <div className="msg msg-success" role="status">{notice}</div>}
+    <div className="profile-editor-layout">
     <form className="workspace-form workspace-panel" onSubmit={submit}>
       <div className="field-row">
         <label className="field-label">Name<input value={form.full_name} onChange={event => setField('full_name', event.target.value)} maxLength={120} required /></label>
         <label className="field-label">Role<input value={form.role} onChange={event => setField('role', event.target.value)} maxLength={160} required /></label>
       </div>
-      <label className="field-label">Biography<textarea value={form.bio} onChange={event => setField('bio', event.target.value)} minLength={20} maxLength={5000} rows={5} required /></label>
+      <label className="field-label">Biography<textarea value={form.bio} onChange={event => setField('bio', event.target.value)} minLength={20} maxLength={5000} rows={5} required /><span className="file-input-note">{form.bio.length} / 5,000 characters · at least 20 required</span></label>
       <div className="profile-editor-list">
-        <div className="profile-editor-heading"><strong>Highlights</strong><button className="btn btn-outline btn-sm" type="button" onClick={() => setField('highlights', [...form.highlights, { icon: '', iconImage: '', val: '', sub: '' }])} disabled={form.highlights.length >= 12}>Add highlight</button></div>
-        {form.highlights.map((item, index) => <div className="profile-editor-row" key={`highlight-${index}`}>
-          <label className="field-label">Highlight photo<input type="file" accept="image/*" onChange={event => setProfileImage('highlights', index, 'iconImage', event.target.files[0])} /><span className="file-input-note">JPEG, PNG, or WebP · up to 5 MB. This photo flips in behind the highlight.</span>{item.iconImage && <img className="profile-image-preview" src={item.iconImage} alt="Highlight photo preview" />}</label>
+        <div className="profile-editor-heading"><div className="profile-editor-heading-text"><strong>Highlights</strong><span className="profile-editor-help">Stat tiles under the bio. “Bicycles serviced” jumps to the serviced-bike showcase and “Service specialties” jumps to the specialties carousel.</span></div><span className="profile-editor-count">{form.highlights.length}</span><button className="btn btn-outline btn-sm" type="button" onClick={() => setField('highlights', [...form.highlights, { icon: '', val: '', sub: '' }])} disabled={form.highlights.length >= 12}>Add highlight</button></div>
+        {form.highlights.map((item, index) => <div className="profile-editor-row highlight-editor-row" key={`highlight-${index}`}>
           <label className="field-label">Value<input value={item.val} onChange={event => setArrayField('highlights', index, 'val', event.target.value)} maxLength={80} required /></label>
           <label className="field-label">Description<input value={item.sub} onChange={event => setArrayField('highlights', index, 'sub', event.target.value)} maxLength={160} required /></label>
           {form.highlights.length > 1 && <button className="btn btn-danger btn-sm" type="button" onClick={() => setField('highlights', form.highlights.filter((_, position) => position !== index))}>Remove</button>}
         </div>)}
       </div>
       <div className="profile-editor-list">
-        <div className="profile-editor-heading"><strong>Expertise</strong><button className="btn btn-outline btn-sm" type="button" onClick={() => setField('expertise', [...form.expertise, { area: '', detail: '', image: '' }])} disabled={form.expertise.length >= 24}>Add specialty</button></div>
+        <div className="profile-editor-heading"><div className="profile-editor-heading-text"><strong>Expertise</strong><span className="profile-editor-help">Specialty cards in the skills carousel on the homepage.</span></div><span className="profile-editor-count">{form.expertise.length}</span><button className="btn btn-outline btn-sm" type="button" onClick={() => setField('expertise', [...form.expertise, { area: '', detail: '', image: '' }])} disabled={form.expertise.length >= 24}>Add specialty</button></div>
         {form.expertise.map((item, index) => <div className="profile-editor-row expertise-editor-row" key={`expertise-${index}`}>
           <label className="field-label">Specialty<input value={item.area} onChange={event => setArrayField('expertise', index, 'area', event.target.value)} maxLength={120} required /></label>
           <label className="field-label">Details<textarea value={item.detail} onChange={event => setArrayField('expertise', index, 'detail', event.target.value)} maxLength={500} rows={2} required /></label>
@@ -3212,43 +3355,48 @@ function AdminMechanicProfile() {
         </div>)}
       </div>
       <div className="profile-editor-list">
-        <div className="profile-editor-heading"><strong>Licences &amp; registrations</strong><button className="btn btn-outline btn-sm" type="button" onClick={() => setField('licences', [...form.licences, { title: '', image: '' }])} disabled={form.licences.length >= 24}>Add licence</button></div>
+        <div className="profile-editor-heading"><div className="profile-editor-heading-text"><strong>Licences &amp; registrations</strong><span className="profile-editor-help">Shown in the workshop-documents folder beside the certifications.</span></div><span className="profile-editor-count">{form.licences.length}</span><button className="btn btn-outline btn-sm" type="button" onClick={() => setField('licences', [...form.licences, { title: '', image: '' }])} disabled={form.licences.length >= 24}>Add licence</button></div>
         {form.licences.map((item, index) => <div className="profile-editor-row licence-editor-row" key={`licence-${index}`}>
           <label className="field-label">Licence or registration<input value={item.title} onChange={event => setArrayField('licences', index, 'title', event.target.value)} maxLength={250} required /><input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setProfileImage('licences', index, 'image', event.target.files[0])} /><span className="file-input-note">Optional proof image · JPEG, PNG, or WebP · up to 5 MB</span>{item.image && <img className="profile-image-preview" src={item.image} alt="Licence preview" />}</label>
           <button className="btn btn-danger btn-sm" type="button" onClick={() => setField('licences', form.licences.filter((_, position) => position !== index))}>Remove</button>
         </div>)}
+        {form.licences.length === 0 && <p className="profile-editor-empty">No licences added yet — use “Add licence” above to list one.</p>}
       </div>
       <div className="profile-editor-list">
-        <div className="profile-editor-heading"><strong>Agreements</strong><button className="btn btn-outline btn-sm" type="button" onClick={() => setField('agreements', [...form.agreements, { title: '', image: '' }])} disabled={form.agreements.length >= 24}>Add agreement</button></div>
+        <div className="profile-editor-heading"><div className="profile-editor-heading-text"><strong>Agreements</strong><span className="profile-editor-help">Service agreements shown in the same documents folder.</span></div><span className="profile-editor-count">{form.agreements.length}</span><button className="btn btn-outline btn-sm" type="button" onClick={() => setField('agreements', [...form.agreements, { title: '', image: '' }])} disabled={form.agreements.length >= 24}>Add agreement</button></div>
         {form.agreements.map((item, index) => <div className="profile-editor-row licence-editor-row" key={`agreement-${index}`}><label className="field-label">Agreement title<input value={item.title} onChange={event => setArrayField('agreements', index, 'title', event.target.value)} maxLength={250} required /><input type="file" accept="image/*" onChange={event => setProfileImage('agreements', index, 'image', event.target.files[0])} /><span className="file-input-note">Agreement image · up to 5 MB</span>{item.image && <img className="profile-image-preview" src={item.image} alt="Agreement preview" />}</label><button className="btn btn-danger btn-sm" type="button" onClick={() => setField('agreements', form.agreements.filter((_, position) => position !== index))}>Remove</button></div>)}
       </div>
-      <button className="btn btn-primary btn-sm" disabled={busy}>{busy ? 'Saving…' : 'Save public profile'}</button>
+      <div className="profile-editor-actions">
+        <button className="btn btn-primary btn-sm" disabled={busy}>{busy ? 'Saving…' : 'Save public profile'}</button>
+        <span>Saved changes appear on the public homepage right away.</span>
+      </div>
     </form>
-    <Lanyard
-      frontImage="/palluh.png"
-      backImage="/palluh.png"
-      strapImage="/band.png"
-      imageFit="cover"
-      cardColor="#ffffff"
-      orientation="portrait"
-      finish="glossy"
-      cornerRadius={0.3}
-      size={0.6}
-      anchor="center"
-      strapLength={0.5}
-      strapColor="#111111"
-      strapWidth={0.65}
-      metal="silver"
-      gravity={1}
-      damping={0.5}
-      elasticity={0.5}
-      breeze={0.5}
-      rigid
-      cardName={form.full_name || 'Mechanic'}
-      cardRole={form.role || 'Bicycle workshop'}
-      interactive
-      intro
-    />
+    <aside className="profile-editor-preview">
+      <div className="profile-editor-preview-head"><strong>Live preview</strong><span>Homepage</span></div>
+      <div className="profile-editor-preview-card" aria-hidden="true">
+        <img className="profile-editor-preview-photo" src={mechanicPortrait} alt="" />
+        <div className="profile-editor-preview-name">{form.full_name || 'Your name'}</div>
+        <div className="profile-editor-preview-role">{form.role || 'Role / title'}</div>
+        <p className="profile-editor-preview-bio">{form.bio || 'Your biography will appear here as you type…'}</p>
+        {form.highlights.some(item => item.val || item.sub) && (
+          <div className="profile-editor-preview-highlights">
+            {form.highlights.filter(item => item.val || item.sub).map((item, index) => (
+              <div className="profile-editor-preview-tile" key={`preview-highlight-${index}`}>
+                <strong>{item.val || '—'}</strong>
+                <span>{item.sub || ''}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {form.expertise.some(item => item.area) && (
+          <div className="profile-editor-preview-skills">
+            {form.expertise.filter(item => item.area).map((item, index) => <span key={`preview-skill-${index}`}>{item.area}</span>)}
+          </div>
+        )}
+      </div>
+      <p className="profile-editor-preview-note">Updates as you type — save to publish.</p>
+    </aside>
+    </div>
   </section>
 }
 function AdminPage({ user, dark }) {
