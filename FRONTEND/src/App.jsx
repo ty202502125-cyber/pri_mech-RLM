@@ -12,6 +12,12 @@ import useEmblaCarousel, { CarouselDots, CarouselCounter } from '@animate-ui/rea
 import ShapeWaves from './ShapeWaves'
 import FluxLines from './FluxLines'
 import DepthCarousel from './components/DepthCarousel'
+import GooeyNav from './components/GooeyNav'
+import SquishSwitch from './components/SquishSwitch'
+import Lanyard from './components/Lanyard'
+import Folder from './components/Folder'
+import ProfileCard from './components/ProfileCard'
+import CardSwap from './components/CardSwap'
 import mechanicPortrait from './assets/palluh.png'
 import './App.css'
 
@@ -103,12 +109,27 @@ function EyeOffIcon() {
 /* ── Header ───────────────────────────────────────────────── */
 function Header({ user, onLogout, dark, onToggleTheme }) {
   const [scrolled, setScrolled] = useState(false)
+  const { pathname, hash } = useLocation()
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+  const navItems = [
+    { label: 'Home', to: '/' },
+    { label: 'Services', to: '/services' },
+    { label: 'Mechanic', to: { pathname: '/', hash: '#mechanic' } },
+    user
+      ? { label: user.role === 'admin' ? 'Workshop' : 'My bookings', to: user.role === 'admin' ? '/admin' : '/account' }
+      : { label: 'Sign in', to: '/login' },
+  ]
+  const activeIndex =
+    pathname === '/services' || pathname === '/book' ? 1
+    : pathname === '/' && hash === '#mechanic' ? 2
+    : (user && (pathname === '/account' || pathname === '/admin')) ||
+        (!user && ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'].includes(pathname)) ? 3
+    : 0
   return (
     <header className={`hdr ${scrolled ? 'is-scrolled' : ''}`}>
       <div className="hdr-inner">
@@ -118,28 +139,44 @@ function Header({ user, onLogout, dark, onToggleTheme }) {
             <span className="brand-name">Spokes</span>
           </span>
         </Link>
-        <nav className="hdr-nav" aria-label="Primary">
-          <Link to="/services">Services</Link>
-          <Link to={{ pathname: '/', hash: '#mechanic' }}>Mechanic</Link>
-          {user ? (
-            <Link to={user.role === 'admin' ? '/admin' : '/account'}>
-              {user.role === 'admin' ? 'Workshop' : 'My bookings'}
-            </Link>
-          ) : (
-            <Link to="/login">Sign in</Link>
-          )}
-        </nav>
+        <GooeyNav
+          className="hdr-gooey"
+          ariaLabel="Primary"
+          items={navItems}
+          activeIndex={activeIndex}
+          initialActiveIndex={activeIndex}
+          theme={dark ? 'dark' : 'light'}
+          size="md"
+          frame
+          particleCount={15}
+          spread={56}
+          animationTime={600}
+          timeVariance={300}
+          gooeyness={0.5}
+          wobble={0.5}
+          hoverEffect
+        />
         <div className="hdr-actions">
           {user ? (
             <button className="hdr-nav-btn" onClick={onLogout}>Sign out</button>
           ) : (
             <Link className="btn btn-primary btn-sm" to="/register">Get started</Link>
           )}
-          <button className="dark-toggle theme-nav-toggle" type="button" onClick={onToggleTheme}
-            aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={dark ? 'Switch to light mode' : 'Switch to dark mode'}>
-            <span aria-hidden="true">{dark ? '☀' : '☾'}</span>
-          </button>
+          <span title={dark ? 'Switch to light mode' : 'Switch to dark mode'}>
+            <SquishSwitch
+              className="theme-squish"
+              checked={dark}
+              onChange={() => onToggleTheme()}
+              ariaLabel={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+              width={56}
+              height={30}
+              radius={15}
+              trackColor="#23252b"
+              trackOnColor="#f5f5f5"
+              thumbColor="#a8aebc"
+              thumbOnColor="#14161b"
+            />
+          </span>
         </div>
       </div>
     </header>
@@ -153,7 +190,7 @@ function Footer() {
     { label: 'Facebook', href: 'https://www.facebook.com/legends.hub.7/', cta: 'Visit', icon: 'facebook' },
   ]
   return (
-    <footer className="ftr">
+    <footer className="ftr" id="site-footer">
       <div className="ftr-inner">
         <div className="ftr-identity">
           <div className="ftr-credentials">
@@ -208,18 +245,20 @@ function CursorEffects() {
   useEffect(() => {
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)')
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    if (!finePointer.matches || reducedMotion.matches) return undefined
+    if (!finePointer.matches) return undefined
     const cursor = cursorRef.current
     const ring = ringRef.current
     if (!cursor || !ring) return undefined
 
     let raf = 0, tx = -100, ty = -100, rx = -100, ry = -100, cx = -100, cy = -100
+    const ringEase = reducedMotion.matches ? 0.24 : 0.14
+    const dotEase = reducedMotion.matches ? 0.5 : 0.32
     document.body.classList.add('cursor-effects-enabled')
     const render = () => {
-      rx += (tx - rx) * 0.14
-      ry += (ty - ry) * 0.14
-      cx += (tx - cx) * 0.32
-      cy += (ty - cy) * 0.32
+      rx += (tx - rx) * ringEase
+      ry += (ty - ry) * ringEase
+      cx += (tx - cx) * dotEase
+      cy += (ty - cy) * dotEase
       ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`
       cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0)`
       if (ANIMATION_CONFIG.cursorSpotlight) {
@@ -485,6 +524,57 @@ function SkillsCarousel({ items }) {
   )
 }
 
+function CredentialFolder({ label, items, color = '#3d8bff' }) {
+  const [preview, setPreview] = useState(null)
+  const folderItems = items.map(item => ({
+    image: item.image,
+    title: item.title,
+    description: item.body || item.year || 'Workshop credential'
+  }))
+
+  return <>
+    <div className="credential-folder" aria-label={`${label} folder`}>
+      <div className="credential-folder-brand" aria-label="Spokes workshop">
+        <span className="credential-folder-brand__icon"><WrenchIcon /></span>
+        <span className="credential-folder-brand__name">Spokes workshop</span>
+      </div>
+      <Folder
+        label={label}
+        items={folderItems}
+        mode="book"
+        variant="glass"
+        layout="spread"
+        color={color}
+        paperColor="#ffffff"
+        tabPosition="right"
+        openOn="click"
+        size={1.28}
+        frost={0.18}
+        tilt={0.5}
+        speed={1}
+        bounce={0.3}
+        peek
+        intro
+        draggable
+        zoomOnClick
+        theme="dark"
+        onItemClick={(_, index) => setPreview(items[index])}
+      />
+    </div>
+    {preview && createPortal(<div className="cert-lightbox" role="dialog" aria-modal="true" aria-label={`${preview.title || label} preview`} onClick={() => setPreview(null)}>
+      <button type="button" className="cert-lightbox__close" onClick={event => { event.stopPropagation(); setPreview(null) }} aria-label="Close preview">×</button>
+      <figure className="cert-lightbox__figure" onClick={event => event.stopPropagation()}>
+        {preview.image && <img src={preview.image} alt={preview.alt || preview.title || `${label} preview`} />}
+        <figcaption>
+          {preview.body && <span className="cert-lightbox__provider">{preview.body}</span>}
+          {preview.title && <strong>{preview.title}</strong>}
+          {preview.year && <span className="cert-lightbox__year">{preview.year}</span>}
+        </figcaption>
+      </figure>
+    </div>, document.body)}
+  </>
+}
+
 function MechanicSection() {
   const [profile, setProfile] = useState(null)
   const [builds, setBuilds] = useState([])
@@ -494,45 +584,7 @@ function MechanicSection() {
   const [showcaseCount, setShowcaseCount] = useState(0)
   const [shuffleTick, setShuffleTick] = useState(0)
   const [bookingEnabled, setBookingEnabled] = useState(null)
-  const [idDrag, setIdDrag] = useState({ x: 0, y: 0 })
-  const [idRelease, setIdRelease] = useState({ x: 0, y: 0 })
-  const [idDragging, setIdDragging] = useState(false)
-  const [idReleasing, setIdReleasing] = useState(false)
-  const [idDetached, setIdDetached] = useState(false)
-  const [idScrollSwaying, setIdScrollSwaying] = useState(false)
   const [flippedHls, setFlippedHls] = useState({})
-  const idDragStartRef = useRef({ pointerId: null, startX: 0, startY: 0, originX: 0, originY: 0 })
-  const idDragRef = useRef({ x: 0, y: 0 })
-  const idReleaseTimerRef = useRef(null)
-  const idScrollTimerRef = useRef(null)
-  const idCardRef = useRef(null)
-  useEffect(() => () => {
-    window.clearTimeout(idReleaseTimerRef.current)
-    window.clearTimeout(idScrollTimerRef.current)
-  }, [])
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
-    let frame = 0
-    const onScroll = () => {
-      if (frame) return
-      frame = window.requestAnimationFrame(() => {
-        frame = 0
-        const node = idCardRef.current
-        if (!node) return
-        const rect = node.getBoundingClientRect()
-        if (rect.bottom < -80 || rect.top > window.innerHeight + 80) return
-        setIdScrollSwaying(true)
-        window.clearTimeout(idScrollTimerRef.current)
-        idScrollTimerRef.current = window.setTimeout(() => setIdScrollSwaying(false), 1400)
-      })
-    }
-    window.addEventListener('scroll', onScroll, { passive: true, capture: true })
-    return () => {
-      window.removeEventListener('scroll', onScroll, { capture: true })
-      if (frame) window.cancelAnimationFrame(frame)
-      window.clearTimeout(idScrollTimerRef.current)
-    }
-  }, [])
   useEffect(() => {
     api.get('/mechanic-profile').then(({ data }) => setProfile(data.profile)).catch(() => setProfile(null))
     api.get('/builds').then(({ data }) => { setBuilds(data.builds); setDisplayBuilds(data.builds) }).catch(() => {})
@@ -563,59 +615,6 @@ function MechanicSection() {
     return () => window.clearInterval(id)
   }, [])
 
-  const onIdPointerDown = event => {
-    if (event.button !== 0) return
-    event.preventDefault()
-    window.clearTimeout(idReleaseTimerRef.current)
-    const current = idDragRef.current
-    idDragStartRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      originX: current.x,
-      originY: current.y,
-    }
-    try { event.currentTarget.setPointerCapture?.(event.pointerId) } catch { /* pointer may already be released */ }
-    setIdDragging(true)
-    setIdReleasing(false)
-    setIdDetached(false)
-  }
-
-  const onIdPointerMove = event => {
-    const drag = idDragStartRef.current
-    if (!idDragging || drag.pointerId !== event.pointerId) return
-    const next = {
-      x: drag.originX + event.clientX - drag.startX,
-      y: drag.originY + event.clientY - drag.startY,
-    }
-    idDragRef.current = next
-    setIdDrag(next)
-  }
-
-  const onIdPointerUp = event => {
-    const drag = idDragStartRef.current
-    if (drag.pointerId !== event.pointerId) return
-    const release = { ...idDragRef.current }
-    idDragStartRef.current = { ...drag, pointerId: null }
-    idDragRef.current = { x: 0, y: 0 }
-
-    // Commit release first; pointer capture cleanup must never cancel the animation.
-    setIdRelease(release)
-    setIdDrag({ x: 0, y: 0 })
-    setIdDragging(false)
-    setIdReleasing(false)
-    setIdDetached(true)
-    window.clearTimeout(idReleaseTimerRef.current)
-
-    const node = event.currentTarget
-    try { if (node.hasPointerCapture?.(event.pointerId)) node.releasePointerCapture?.(event.pointerId) } catch { /* no active pointer to release */ }
-
-    window.requestAnimationFrame(() => {
-      setIdReleasing(true)
-      idReleaseTimerRef.current = window.setTimeout(() => setIdReleasing(false), 980)
-    })
-  }
-
   return (
     <section className='mech-section' id='mechanic'>
       <div className='mech-col'>
@@ -623,47 +622,24 @@ function MechanicSection() {
         <h2 className='section-h2'>Meet the mechanic.</h2>
         {profile ? <>
           <div className='mech-bio-grid'>
-            <div
-              ref={idCardRef}
-              className={`mech-photo-stack mech-id-card ${idDragging ? 'is-dragging' : ''} ${idReleasing ? 'is-releasing' : ''} ${idDetached ? 'is-detached' : ''} ${idScrollSwaying ? 'is-scroll-swaying' : ''}`}
-              tabIndex={0}
-              role='group'
-              aria-roledescription='draggable mechanic ID'
-              aria-label={`${profile.full_name} mechanic ID. Drag and release to detach.`}
-              style={{
-                '--id-drag-x': `${idDrag.x}px`,
-                '--id-drag-y': `${idDrag.y}px`,
-                '--id-release-x': `${idRelease.x}px`,
-                '--id-release-y': `${idRelease.y}px`,
-                transform: idDragging ? `translate(${idDrag.x}px, ${idDrag.y}px) rotate(${idDrag.x * 0.025}deg)` : undefined,
-              }}
-              onPointerDown={onIdPointerDown}
-              onPointerMove={onIdPointerMove}
-              onPointerUp={onIdPointerUp}
-              onPointerCancel={onIdPointerUp}
-            >
-              <span className='mech-id-lanyard mech-id-string' aria-hidden='true' />
-              <span className='mech-id-punch' aria-hidden='true' />
-              <span className='mech-id-brand'><span className='mech-id-emblem' aria-hidden='true'><WrenchIcon /></span>Spokes</span>
-              <span className='mech-id-photo-frame'>
-                <img
-                  className='mech-id-photo'
-                  src={mechanicPortrait}
-                  alt={`${profile.full_name} — mechanic at Spokes`}
-                  fetchPriority='high'
-                  draggable={false}
-                />
-              </span>
-              <span className='mech-id-meta'>
-                <span className='mech-id-name'>{profile.full_name}</span>
-                <span className='mech-id-role'>{profile.role}</span>
-                <span className='mech-id-label'>Mechanic ID</span>
-              </span>
+            <div className='mech-profile-card-wrap'>
+              <ProfileCard
+                avatarUrl={profile.image_url || mediaUrl(profile.avatar) || mechanicPortrait}
+                name={profile.full_name}
+                title={profile.role}
+                handle={profile.handle || profile.full_name.split(' ')[0].toLowerCase()}
+                status={bookingEnabled === true ? 'Accepting bookings' : bookingEnabled === false ? 'Bookings paused' : 'Checking availability'}
+                statusColor={bookingEnabled === true ? '#22c55e' : bookingEnabled === false ? '#ef4444' : '#a1a1aa'}
+                contactText='Contact'
+                onContactClick={() => document.getElementById('site-footer')?.scrollIntoView({ behavior: 'smooth' })}
+                enableTilt
+                intro
+                theme='dark'
+              />
             </div>
             <div className='mech-info'>
               <div className='mech-name-row'>
                 <div><div className='mech-name'>{profile.full_name}</div><div className='mech-role'>{profile.role}</div></div>
-                <div className={'mech-avail ' + (bookingEnabled === true ? 'is-open' : bookingEnabled === false ? 'is-paused' : 'is-checking')}><span className='mech-avail-dot' aria-hidden='true' /><span><strong>{bookingEnabled === true ? 'Accepting bookings' : bookingEnabled === false ? 'Bookings paused' : 'Checking availability'}</strong><small>{bookingEnabled === true ? 'New service requests are welcome' : bookingEnabled === false ? 'Please check back soon' : 'Availability updates automatically'}</small></span></div>
               </div>
               <p className='mech-bio-text'>{profile.bio || 'Spokes provides practical bicycle service for road bikes, mountain bikes, fixed-gear builds, and everyday commuters. Every repair starts with a careful inspection, a clear explanation, and options that fit the way you ride.'}</p>
               {jsonArray(profile.highlights).length > 0 && (
@@ -704,6 +680,13 @@ function MechanicSection() {
               )}
             </div>
           </div>
+          <div className='mech-services-carousel' id='services'>
+            <div className='mech-services-heading'>
+              <div><span className='mech-block-h'>Services.</span><p>Practical bicycle care for the way you ride.</p></div>
+              <Link className='text-link' to='/services'>View all services</Link>
+            </div>
+            <ServiceList variant='carousel' />
+          </div>
           {jsonArray(profile.expertise).length > 0 && <SkillsCarousel items={jsonArray(profile.expertise)} />}
         </> : <div className='mech-profile-notice'>
           <div className={'mech-avail ' + (bookingEnabled === true ? 'is-open' : bookingEnabled === false ? 'is-paused' : 'is-checking')}><span className='mech-avail-dot' aria-hidden='true' /><span><strong>{bookingEnabled === true ? 'Accepting bookings' : bookingEnabled === false ? 'Bookings paused' : 'Checking availability'}</strong><small>{bookingEnabled === true ? 'New service requests are welcome' : bookingEnabled === false ? 'Please check back soon' : 'Availability updates automatically'}</small></span></div>
@@ -715,71 +698,178 @@ function MechanicSection() {
         </section>
         {showcasePhotos.length > 0 && <section className='mech-builds mech-showcase'>
           <div className='mech-builds-head'><div><h3 className='mech-block-h'>Serviced bike showcase</h3><p className='mech-builds-note'>Finished bicycles photographed at handover and shared with each rider’s permission.</p></div><span className='mech-build-count'>{showcaseCount} {showcaseCount === 1 ? 'bike serviced' : 'bikes serviced'}</span></div>
-          <div className='mech-bike-wrap mech-showcase-wrap'>{showcasePhotos.map(photo => <article className='mech-build-card mech-showcase-card' key={photo.id}>
-            <div className='mech-build-image'><PortfolioImage className='mech-bike-img' src={showcasePhotoUrl(photo.id)} alt={photo.caption || `${photo.service_name || 'Completed'} bicycle`} /></div>
-            <div className='mech-bike-details'>
-              <h4>{photo.caption || photo.service_name || 'Completed service'}</h4>
-              <p>{[photo.bicycle_brand, photo.bicycle_model].filter(Boolean).join(' ') || photo.bicycle_type || 'Bicycle'}</p>
-              <span className='mech-showcase-service'>{photo.service_name}</span>
-              <span className='mech-showcase-date'>{new Date(photo.created_at).toLocaleDateString()}</span>
-            </div>
-          </article>)}</div>
+          <div style={{ height: 600 }}>
+            <CardSwap
+              items={showcasePhotos.map(photo => ({ title: photo.caption || photo.service_name || 'Completed service', image: showcasePhotoUrl(photo.id), alt: photo.caption || `${photo.service_name || 'Completed'} bicycle`, icon: null }))}
+              delay={4000}
+              cardDistance={60}
+              verticalDistance={70}
+              depth={90}
+              skewAmount={6}
+              visibleCards={4}
+              cardRadius={18}
+              autoplay
+              pauseOnHover
+              draggable
+            />
+          </div>
         </section>}
         <div className='mech-creds'>
-          {profile && <section className='mech-cert-panel'><div className='mech-block-h'>Certifications</div>{displayCerts.length ? <DepthCarousel items={displayCerts.map(c => ({ image: mediaUrl(c.image_url), alt: `${c.title} certificate`, title: c.title, body: c.body, year: c.year || 'Current' }))} cardWidth={340} cardHeight={430} /> : <p className='muted'>Certifications will appear here when published.</p>}</section>}
-          {profile && <section className='mech-cert-panel mech-lic-panel'><div className='mech-block-h'>Licences, registrations &amp; agreements</div>{[...jsonArray(profile.licences), ...jsonArray(profile.agreements)].length ? <DepthCarousel items={[...jsonArray(profile.licences), ...jsonArray(profile.agreements)].map((licence, index) => ({ image: typeof licence === 'string' ? '' : mediaUrl(licence.image), alt: typeof licence === 'string' ? `Licence ${index + 1}` : licence.title, title: typeof licence === 'string' ? licence : licence.title, body: typeof licence === 'string' ? 'Verified workshop registration & service agreement.' : (licence.body || 'Verified workshop registration & service agreement.'), year: typeof licence === 'string' ? 'Active' : (licence.year || 'Active') }))} cardWidth={340} cardHeight={430} /> : <p className='muted'>No licences or agreements are listed.</p>}</section>}
+          {profile && <section className='mech-cert-panel'><div className='mech-block-h'>Certifications</div>{displayCerts.length ? <CredentialFolder label='Certificates' items={displayCerts.map(c => ({ image: mediaUrl(c.image_url), alt: `${c.title} certificate`, title: c.title, body: c.body, year: c.year || 'Current' }))} color='#3d8bff' /> : <p className='muted'>Certifications will appear here when published.</p>}</section>}
+          {profile && <section className='mech-cert-panel mech-lic-panel'><div className='mech-block-h'>Licences, registrations &amp; agreements</div>{[...jsonArray(profile.licences), ...jsonArray(profile.agreements)].length ? <CredentialFolder label='Workshop records' items={[...jsonArray(profile.licences), ...jsonArray(profile.agreements)].map((licence, index) => ({ image: typeof licence === 'string' ? '' : mediaUrl(licence.image), alt: typeof licence === 'string' ? `Licence ${index + 1}` : licence.title, title: typeof licence === 'string' ? licence : licence.title, body: typeof licence === 'string' ? 'Verified workshop registration & service agreement.' : (licence.body || 'Verified workshop registration & service agreement.'), year: typeof licence === 'string' ? 'Active' : (licence.year || 'Active') }))} color='#7ee2b8' /> : <p className='muted'>No licences or agreements are listed.</p>}</section>}
         </div>
       </div>
     </section>
   )
 }
+function RatingStars({ rating = 0, className = 'testi-stars', label }) {
+  const value = Number(rating) || 0
+  return <span className={className} aria-label={label || `${value} out of 5 stars`}>{[1, 2, 3, 4, 5].map(star => <svg key={star} className={star <= value ? 'is-filled' : ''} viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.7 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.7Z" /></svg>)}</span>
+}
+
+function ReviewCarousel({ reviews }) {
+  const rootRef = useRef(null)
+  const cardRefs = useRef([])
+  const position = useRef(0)
+  const activeRef = useRef(0)
+  const drag = useRef(null)
+  const tween = useRef(null)
+  const [active, setActive] = useState(0)
+
+  const layout = useCallback(pos => {
+    const root = rootRef.current
+    if (!root) return
+    const count = reviews.length
+    const spread = Math.min(150, root.clientWidth * .22)
+    reviews.forEach((_, index) => {
+      const card = cardRefs.current[index]
+      if (!card) return
+      let distance = index - pos
+      if (count > 1) {
+        distance = ((distance % count) + count) % count
+        if (distance > count / 2) distance -= count
+      }
+      const visible = Math.abs(distance) <= 1.5
+      card.style.transform = `translate(-50%, -50%) scale(${Math.max(.72, 1 - Math.abs(distance) * .08).toFixed(3)}) translateX(${(spread * distance).toFixed(2)}px) translateZ(${(-140 * distance).toFixed(2)}px) rotateY(${(distance * 12).toFixed(2)}deg)`
+      card.style.opacity = visible ? (distance === 0 ? '1' : '.58') : '0'
+      card.style.filter = `brightness(${Math.max(.72, 1 - Math.abs(distance) * .1).toFixed(2)})`
+      card.style.zIndex = String(100 - Math.round(Math.abs(distance)))
+      card.style.pointerEvents = visible ? 'auto' : 'none'
+    })
+  }, [reviews])
+
+  const goTo = useCallback((raw, animate = true) => {
+    if (reviews.length < 2) return
+    const next = (raw + reviews.length) % reviews.length
+    let delta = next - position.current
+    if (Math.abs(delta) > reviews.length / 2) delta += delta > 0 ? -reviews.length : reviews.length
+    tween.current?.kill()
+    const proxy = { value: position.current }
+    tween.current = gsap.to(proxy, { value: position.current + delta, duration: animate ? .7 : 0, ease: 'power3.out', onUpdate: () => { position.current = proxy.value; layout(proxy.value) }, onComplete: () => { position.current = next; layout(next) } })
+    activeRef.current = next
+    setActive(next)
+  }, [layout, reviews.length])
+
+  useEffect(() => {
+    layout(0)
+    const onResize = () => layout(position.current)
+    window.addEventListener('resize', onResize)
+    const root = rootRef.current
+    let timer
+    const start = () => { timer = window.setInterval(() => { if (!drag.current) goTo(activeRef.current + 1) }, 5000) }
+    const stop = () => window.clearInterval(timer)
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!reduced && reviews.length > 1) start()
+    root?.addEventListener('mouseenter', stop)
+    root?.addEventListener('mouseleave', start)
+    return () => { stop(); window.removeEventListener('resize', onResize); root?.removeEventListener('mouseenter', stop); root?.removeEventListener('mouseleave', start); tween.current?.kill() }
+  }, [layout, goTo, reviews.length])
+
+  const onPointerDown = event => { if (reviews.length > 1) { tween.current?.kill(); drag.current = { startX: event.clientX, startPosition: position.current, moved: false } } }
+  const onPointerMove = event => { if (!drag.current) return; const delta = event.clientX - drag.current.startX; if (Math.abs(delta) > 5) drag.current.moved = true; if (drag.current.moved) { position.current = drag.current.startPosition - delta / 220; layout(position.current) } }
+  const onPointerUp = () => { if (!drag.current) return; const moved = drag.current.moved; const next = Math.round(position.current); drag.current = null; if (moved) goTo(next) }
+
+  return <div ref={rootRef} className="review-carousel" role="region" aria-roledescription="carousel" aria-label="Rider reviews" tabIndex={0} onKeyDown={event => { if (event.key === 'ArrowRight') goTo(activeRef.current + 1); if (event.key === 'ArrowLeft') goTo(activeRef.current - 1) }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
+    <div className="review-carousel__stage">{reviews.map((review, index) => <article className="testi-card" key={review.id} ref={element => { cardRefs.current[index] = element }} aria-current={active === index ? 'true' : undefined}><div className="testi-card-top"><RatingStars rating={review.rating} label={`${review.rating} out of 5 stars`} />{!review.is_anonymous && <span className="verified-badge">Verified repair</span>}</div><blockquote className="testi-quote">{review.comment}</blockquote><footer className="testi-footer"><div className="testi-av" aria-hidden="true">{review.is_anonymous ? 'A' : (review.display_name || 'R').slice(0, 1).toUpperCase()}</div><div><strong className="testi-name">{review.display_name}</strong><span className="testi-ride">{review.service_name}</span><span className="testi-svc">Completed {new Date(review.created_at).toLocaleDateString()}</span></div></footer></article>)}</div>
+    <div className="review-carousel__dots" role="tablist" aria-label="Review slides">{reviews.map((review, index) => <button type="button" role="tab" key={review.id} aria-label={`Show review ${index + 1}`} aria-selected={active === index} className={active === index ? 'is-active' : ''} onClick={() => goTo(index)} />)}</div>
+  </div>
+}
+
 function Testimonials() {
   const [reviews, setReviews] = useState([])
   const [summary, setSummary] = useState({ count: 0, average: 0 })
   const [error, setError] = useState('')
+  const reviewsRef = useRef(null)
   useEffect(() => {
     api.get('/reviews').then(({ data }) => { setReviews(data.reviews); setSummary(data.summary) }).catch(err => setError(err.response?.data?.error || 'Customer reviews are temporarily unavailable.'))
   }, [])
+
+  // GSAP animations — same pattern as certifications/licences (MechanicSection, DepthCarousel)
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return
+    const cards = reviewsRef.current?.querySelectorAll('.testi-card')
+    if (!cards?.length) return
+
+    // Staggered fade-up entrance (matches certifications/licences card entrance pattern)
+    gsap.from(cards, {
+      y: 30,
+      opacity: 0,
+      duration: 0.6,
+      ease: 'power3.out',
+      stagger: 0.15,
+    })
+
+    // Hover lift on each card (matches .cert-row / .testi-card hover pattern)
+    cards.forEach(card => {
+      card.addEventListener('mouseenter', () => {
+        gsap.to(card, { y: -10, duration: 0.3, ease: 'power2.out' })
+      })
+      card.addEventListener('mouseleave', () => {
+        gsap.to(card, { y: 0, duration: 0.3, ease: 'power2.out' })
+      })
+    })
+
+    // Star rating glow on hover (matches Testimonials.jsx star glow)
+    const stars = reviewsRef.current?.querySelectorAll('.testi-stars span')
+    stars?.forEach(star => {
+      star.addEventListener('mouseenter', () => {
+        gsap.to(star, { filter: 'brightness(1.5) drop-shadow(0 0 10px rgba(255,215,0,0.8))', duration: 0.3 })
+      })
+      star.addEventListener('mouseleave', () => {
+        gsap.to(star, { filter: 'brightness(1)', duration: 0.3 })
+      })
+    })
+
+    return () => {
+      cards.forEach(card => {
+        card.removeEventListener('mouseenter', () => {})
+        card.removeEventListener('mouseleave', () => {})
+      })
+      stars?.forEach(star => {
+        star.removeEventListener('mouseenter', () => {})
+        star.removeEventListener('mouseleave', () => {})
+      })
+    }
+  }, [reviews])
+
   const average = Number(summary.average || 0)
+
   return (
     <section className="testi-section">
       <div className="testi-col">
-        <div className="testi-hd"><div><span className="eyebrow">Feedback from completed repairs</span><h2 className="section-h2">Rider reviews.</h2></div>
-          <div className="rating-block"><span className="rating-num">{Number(summary.count) ? average.toFixed(1) : "--"}</span><span className="rating-stars" aria-label={Number(summary.count) ? average.toFixed(1) + " out of 5 stars" : "No ratings yet"}>{Number(summary.count) ? String.fromCharCode(9733).repeat(Math.round(average)) : String.fromCharCode(9734).repeat(5)}</span><p className="rating-label">{Number(summary.count) ? summary.count + " verified reviews" : "No customer ratings yet"}</p></div>
+        <div className="testi-hd"><div>
+          <span className="eyebrow">Feedback from completed repairs</span>
+          <h2 className="section-h2">Rider reviews.</h2>
+          <span className="testi-divider" aria-hidden="true">“</span>
+        </div>
+          <div className="rating-block"><span className="rating-num">{Number(summary.count) ? average.toFixed(1) : "--"}</span><RatingStars className="rating-stars" rating={Number(summary.count) ? Math.round(average) : 0} label={Number(summary.count) ? `${average.toFixed(1)} out of 5 stars` : 'No ratings yet'} /><p className="rating-label">{Number(summary.count) ? summary.count + " verified reviews" : "No customer ratings yet"}</p></div>
         </div>
         {error && <p className="reviews-empty">{error}</p>}
-        {!error && !reviews.length ? <p className="reviews-empty">Customer comments and ratings will appear here after completed repairs.</p> : <div className="testi-grid">{reviews.map(review => <article className="testi-card" key={review.id}><div className="testi-stars" aria-label={review.rating + " stars"}>{String.fromCharCode(9733).repeat(Number(review.rating))}{String.fromCharCode(9734).repeat(5 - Number(review.rating))}</div><blockquote className="testi-quote">{review.comment}</blockquote><footer className="testi-footer"><div className="testi-av" aria-hidden="true">{review.is_anonymous ? "A" : (review.display_name || "R").slice(0, 1).toUpperCase()}</div><div><strong className="testi-name">{review.display_name}</strong><span className="testi-ride">{review.service_name}</span><span className="testi-svc">Completed {new Date(review.created_at).toLocaleDateString()}</span></div></footer></article>)}</div>}
+        {!error && !reviews.length ? <p className="reviews-empty">Customer comments and ratings will appear here after completed repairs.</p> : <ReviewCarousel reviews={reviews} />}
       </div>
     </section>
   )
-}
-
-/* One orchestrated scroll moment: words cross a trigger line and turn on in
-   reading order. Reduced motion shows the finished line immediately. */
-function TaglineReveal({ text }) {
-  const ref = useRef(null)
-  useEffect(() => {
-    const root = ref.current
-    if (!root) return
-    const words = Array.from(root.querySelectorAll('.tagline-word'))
-    if (!words.length) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      words.forEach(word => word.classList.add('is-on'))
-      return
-    }
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return
-        entry.target.classList.add('is-on')
-        observer.unobserve(entry.target)
-      })
-    }, { threshold: 0.5, rootMargin: '0px 0px -12% 0px' })
-    words.forEach(word => observer.observe(word))
-    return () => observer.disconnect()
-  }, [])
-  return <p className="tagline-text" ref={ref}>{text.split(' ').map((word, index) => (
-    <span key={`${word}-${index}`}><span className="tagline-word">{word}</span>{' '}</span>
-  ))}</p>
 }
 
 function Home({ dark }) {
@@ -1053,28 +1143,6 @@ function Home({ dark }) {
           </a>
         </section>
 
-        {/* Services */}
-        <section className="section" id="services">
-          <div className="col">
-            <div className="section-hd">
-              <div>
-                <span className="eyebrow">What we can help with</span>
-                <h2 className="section-h2">Services.</h2>
-                <p className="section-lead">Straightforward bicycle care, from quick fixes to complete tune-ups. Choose a service and we’ll help you understand the right next step.</p>
-              </div>
-              <Link className="text-link" to="/services">View all services</Link>
-            </div>
-            <ServiceList variant="carousel" />
-          </div>
-        </section>
-
-        {/* Tagline reveal — one orchestrated moment in the argument */}
-        <section className="tagline-section">
-          <div className="col">
-            <TaglineReveal text="Your bicycle, carefully repaired, with a clear plan from first message to first ride back." />
-          </div>
-        </section>
-
         {/* Process */}
         <section className="section section-alt">
           <div className="col">
@@ -1096,9 +1164,11 @@ function Home({ dark }) {
           </div>
         </section>
 
-        {/* Mechanic */}
+        {/* Workshop profile */}
         <MechanicSection />
 
+        {/* Tagline reveal — one orchestrated moment in the argument */}
+        {/* Mechanic */}
         {/* Testimonials */}
         <Testimonials />
 
@@ -1763,13 +1833,20 @@ function ReviewForm({ booking, onSubmitted }) {
     } catch (err) { setError(err.response?.data?.error || 'Could not submit your review.') }
     finally { setBusy(false) }
   }
+  const ratingLabels = ['Choose a rating', 'Needs work', 'Could be better', 'Good repair', 'Great service', 'Excellent work']
   return <form className="customer-review-form" onSubmit={submit}>
-    <div><strong>How was this repair?</strong><span className="review-eligibility">Share a rating and comment for this completed booking.</span></div>
-    <div className="review-rating" role="group" aria-label="Choose a star rating" onMouseLeave={() => setHoverStar(0)}>{[1, 2, 3, 4, 5].map(star => <button key={star} type="button" className={[star <= rating ? 'selected' : '', star <= hoverStar && star > rating ? 'preview' : ''].filter(Boolean).join(' ')} aria-label={`${star} star${star === 1 ? '' : 's'}`} aria-pressed={rating === star} onClick={() => setRating(star)} onMouseEnter={() => setHoverStar(star)} onFocus={() => setHoverStar(star)} onBlur={() => setHoverStar(0)}>{String.fromCharCode(9733)}</button>)}</div>
-    <label className="field-label" htmlFor={`review-${booking.id}`}>Your comment<textarea id={`review-${booking.id}`} value={comment} onChange={event => setComment(event.target.value)} minLength={3} maxLength={1500} rows={3} required placeholder="Tell other riders about the repair you received." /></label>
-    <label className="review-anonymous"><input type="checkbox" checked={anonymous} onChange={event => setAnonymous(event.target.checked)} /> Post this review anonymously</label>
+    <div className="review-form-heading">
+      <span className="review-form-icon" aria-hidden="true">✦</span>
+      <div><strong>How was this repair?</strong><span className="review-eligibility">Share a rating and comment for this completed booking.</span></div>
+    </div>
+    <div className="review-rating-wrap">
+      <div className="review-rating" role="group" aria-label="Choose a star rating" onMouseLeave={() => setHoverStar(0)}>{[1, 2, 3, 4, 5].map(star => <button key={star} type="button" className={[star <= rating ? 'selected' : '', star <= hoverStar && star > rating ? 'preview' : ''].filter(Boolean).join(' ')} aria-label={`${star} star${star === 1 ? '' : 's'}`} aria-pressed={rating === star} onClick={() => setRating(star)} onMouseEnter={() => setHoverStar(star)} onFocus={() => setHoverStar(star)} onBlur={() => setHoverStar(0)}>{String.fromCharCode(9733)}</button>)}</div>
+      <span className="review-rating-label" aria-live="polite">{ratingLabels[hoverStar || rating]}</span>
+    </div>
+    <label className="field-label review-comment-field" htmlFor={`review-${booking.id}`}><span>Your comment</span><textarea id={`review-${booking.id}`} value={comment} onChange={event => setComment(event.target.value)} minLength={3} maxLength={1500} rows={4} required placeholder="What stood out about the repair or service?" /><small>{comment.length}/1500</small></label>
+    <label className="review-anonymous"><input type="checkbox" checked={anonymous} onChange={event => setAnonymous(event.target.checked)} /><span><strong>Post anonymously</strong><small>Your name will not appear with this review.</small></span></label>
     {error && <div className="msg msg-error" role="alert">{error}</div>}
-    <button className="btn btn-primary btn-sm" disabled={busy || rating < 1}>{busy ? 'Posting review...' : 'Post review'}</button>
+    <div className="review-form-footer"><span className="review-required">Rating and comment required</span><button className="btn btn-primary btn-sm" disabled={busy || rating < 1}>{busy ? 'Posting review...' : 'Post review'}</button></div>
   </form>
 }
 
@@ -1814,9 +1891,9 @@ function AccountPage({ user, dark }) {
           <p className="page-lead">Welcome back, {user.fullName}. Here are your requests and repair updates.</p>
         </div>
       </div>
-      <main className="page-body">
+      <main className="page-body account-bookings-page">
         <div className="dash-hd">
-          <div />
+          <div><span className="eyebrow">Booking history</span><h2 className="section-h2">My requests.</h2></div>
           <Link className="btn btn-primary" to="/book">New booking</Link>
         </div>
         {error && <div className="msg msg-error">{error}</div>}
@@ -1832,7 +1909,7 @@ function AccountPage({ user, dark }) {
             {bookings.map((item, index) => {
               const payment = payments.find(record => String(record.booking_id) === String(item.id))
               return (
-                <article className="booking-card" key={item.id}>
+                <article className="booking-card account-booking-card" key={item.id}>
                 <div>
                   <div className="booking-ref">{item.booking_ref} · {item.service_name}</div>
                   {item.group_ref && <div className="booking-ref">Request group {item.group_ref} · {item.payment_choice === 'together' ? 'pay together' : 'pay separately'}</div>}
@@ -1842,7 +1919,7 @@ function AccountPage({ user, dark }) {
                 </div>
                 <div className="booking-meta">
                   <span className={`status status-${item.status}`}>{item.status.replaceAll('_', ' ')}</span>
-                  <span className="booking-time">{dt(item.scheduled_at || item.preferred_at)}</span>
+                  <span className="booking-time"><small>{item.scheduled_at ? 'Scheduled' : 'Preferred time'}</small>{dt(item.scheduled_at || item.preferred_at)}</span>
                 </div>
                 {(item.status === 'pending_review' || Number(item.photo_count) > 0) && <BookingPhotos booking={item} allowUpload={item.status === 'pending_review'} />}
                 {item.booking_group_id && item.payment_choice === 'together'
@@ -1856,7 +1933,7 @@ function AccountPage({ user, dark }) {
                 )}
                 <BookingCancellation booking={item} onUpdated={loadBookings} />
                 <CustomerRepairPanel booking={item} />
-                {item.status === 'completed' && (item.review_id ? <div className="review-complete"><strong>Review submitted</strong><span>{'★'.repeat(Number(item.review_rating || 0))} · {item.review_is_anonymous ? 'Posted anonymously' : 'Posted by you'}</span><p>{item.review_comment}</p></div> : <ReviewForm booking={item} onSubmitted={({ rating, comment, anonymous }) => setBookings(current => current.map(booking => booking.id === item.id ? { ...booking, review_id: `local-${item.id}`, review_rating: rating, review_comment: comment, review_is_anonymous: anonymous } : booking))} />)}
+                {item.status === 'completed' && (item.review_id ? <div className="review-complete"><div className="review-complete-head"><div><strong>Review submitted</strong><span className="review-complete-note">Thank you for sharing your experience.</span></div><span className="review-complete-rating" aria-label={`${item.review_rating || 0} out of 5 stars`}>{'★'.repeat(Number(item.review_rating || 0))}{'☆'.repeat(5 - Number(item.review_rating || 0))}</span></div><div className="review-complete-meta">{item.review_is_anonymous ? 'Posted anonymously' : 'Posted by you'}</div>{item.review_comment && <p>{item.review_comment}</p>}</div> : <ReviewForm booking={item} onSubmitted={({ rating, comment, anonymous }) => setBookings(current => current.map(booking => booking.id === item.id ? { ...booking, review_id: `local-${item.id}`, review_rating: rating, review_comment: comment, review_is_anonymous: anonymous } : booking))} />)}
                 </article>
               )
             })}
@@ -1989,19 +2066,21 @@ function CustomerRepairPanel({ booking }) {
   if (!['in_progress', 'completed'].includes(booking.status) || (!repair && !error)) return null
   return <section className="customer-repair-panel">
     <h4>Repair progress</h4>
-    {repair && <>
-      <p>Status: <strong>{label(repair.status)}</strong></p>
-      {repair.inspection_notes && <p><strong>Inspection:</strong> {repair.inspection_notes}</p>}
-      {repair.estimate_amount !== null && <p><strong>Current estimate:</strong> {money(repair.estimate_amount)} · {label(repair.estimate_status)}</p>}
+    {repair && <div className="repair-progress-content">
+      <div className="repair-progress-status"><span>Status</span><strong>{label(repair.status)}</strong></div>
+      <div className="repair-detail-list">
+      {repair.inspection_notes && <div><span>Inspection</span><p>{repair.inspection_notes}</p></div>}
+      {repair.estimate_amount !== null && <div><span>Current estimate</span><p>{money(repair.estimate_amount)} <em>{label(repair.estimate_status)}</em></p></div>}
       {repair.estimate_status === 'pending' && repair.status === 'awaiting_customer_approval' && <div className="repair-customer-actions">
         <p>Work is on hold until you approve this estimate.</p>
         <button className="btn btn-primary btn-sm" type="button" disabled={busy} onClick={() => decide('approved')}>Approve estimate</button>
         <button className="btn btn-danger btn-sm" type="button" disabled={busy} onClick={() => decide('declined')}>Decline estimate</button>
       </div>}
-      {repair.final_amount !== null && <p><strong>Final amount:</strong> {money(repair.final_amount)}</p>}
-      {repair.completion_notes && <p><strong>Completion notes:</strong> {repair.completion_notes}</p>}
-      {repair.warranty_until && <p><strong>Warranty until:</strong> {new Date(`${repair.warranty_until}T00:00:00`).toLocaleDateString()}</p>}
-    </>}
+      {repair.final_amount !== null && <div><span>Final amount</span><p className="repair-final-amount">{money(repair.final_amount)}</p></div>}
+      {repair.completion_notes && <div><span>Completion notes</span><p>{repair.completion_notes}</p></div>}
+      {repair.warranty_until && <div><span>Warranty until</span><p>{new Date(`${repair.warranty_until}T00:00:00`).toLocaleDateString()}</p></div>}
+      </div>
+    </div>}
     {error && <div className="msg msg-error" role="alert">{error}</div>}
     {notice && <div className="msg msg-success" role="status">{notice}</div>}
   </section>
@@ -2159,12 +2238,16 @@ function PaymentHistory({ transactions }) {
     <strong>Payment history</strong>
     {transactions.map(transaction => (
       <div className="payment-history-entry" key={transaction.id}>
-        <p>
-          {transaction.bookingRef && <><strong>{transaction.bookingRef}</strong> · </>}
-          {money(transaction.amount)} · {label(transaction.method)} · {label(transaction.status)}
-          {transaction.transaction_ref && <> · Ref: {transaction.transaction_ref}</>}
-        </p>
-        {transaction.verified_at && <small>Verified {dt(transaction.verified_at)}</small>}
+        <div className="payment-entry-main">
+          <strong className="payment-entry-amount">{money(transaction.amount)}</strong>
+          <span className="payment-entry-status">{label(transaction.status)}</span>
+        </div>
+        <div className="payment-entry-meta">
+          <span>{label(transaction.method)}</span>
+          {transaction.transaction_ref && <span>Reference: {transaction.transaction_ref}</span>}
+          {transaction.bookingRef && <span>{transaction.bookingRef}</span>}
+        </div>
+        {transaction.verified_at && <small className="payment-entry-verified">Verified {dt(transaction.verified_at)}</small>}
         {transaction.admin_note && <p>{transaction.admin_note}</p>}
         {transaction.has_proof && <button className="btn btn-outline btn-sm" type="button" disabled={busyId === transaction.id} onClick={() => openProof(transaction.id)}>{busyId === transaction.id ? 'Opening receipt…' : 'View receipt'}</button>}
       </div>
@@ -2221,14 +2304,15 @@ function BookingPayment({ booking, payment, onUpdated }) {
   return (
     <section className="booking-payment">
       <h4>Payment</h4>
-      <p>Status: <strong>{label(booking.payment_status || 'pending')}</strong>
-        {' · Amount due: '}<strong>{money(amountDue)}</strong>
-        {' · Verified paid: '}<strong>{money(booking.verified_amount)}</strong>
-      </p>
+      <div className="payment-summary" aria-label="Payment summary">
+        <div><span>Payment status</span><strong className={`payment-summary-status status-${booking.payment_status || 'pending'}`}>{label(booking.payment_status || 'pending')}</strong></div>
+        <div><span>Amount due</span><strong>{money(amountDue)}</strong></div>
+        <div><span>Verified paid</span><strong>{money(booking.verified_amount)}</strong></div>
+      </div>
       <PaymentHistory transactions={payment?.transactions || []} />
       {canSubmit && amountDue > 0 && (
         <>
-          <p>{booking.status === 'awaiting_payment'
+          <p className="payment-instructions">{booking.status === 'awaiting_payment'
             ? 'Submit your e-wallet or bank-transfer receipt within two hours. Payment is not confirmed until the mechanic verifies it.'
             : booking.status === 'payment_rejected'
               ? 'Your previous payment was not verified. Correct the issue and submit new proof.'
@@ -2267,7 +2351,7 @@ const toLocalInput = value => {
   return Number.isNaN(d.getTime()) ? '' : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
 
-function Modal({ title, onClose, wide, children }) {
+function Modal({ title, onClose, wide, className = '', children }) {
   // Presentation-layer exit: keep mounted briefly so it can animate out symmetrically.
   const [closing, setClosing] = useState(false)
   const closeTimer = useRef(null)
@@ -2284,6 +2368,12 @@ function Modal({ title, onClose, wide, children }) {
   }, [])
 
   useEffect(() => () => clearTimeout(closeTimer.current), [])
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previousOverflow }
+  }, [])
 
   // Focus management: move focus in, trap Tab, restore on unmount. Presentation-layer only.
   const dialogRef = useRef(null)
@@ -2313,7 +2403,7 @@ function Modal({ title, onClose, wide, children }) {
 
   return (
     <div className={'modal-backdrop' + (closing ? ' is-closing' : '')} onMouseDown={event => { if (event.target === event.currentTarget) requestClose() }}>
-      <div ref={dialogRef} tabIndex={-1} className={'modal' + (wide ? ' modal-wide' : '')} role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={dialogRef} tabIndex={-1} className={'modal' + (wide ? ' modal-wide' : '') + (className ? ` ${className}` : '')} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-hd">
           <h3>{title}</h3>
           <button type="button" className="btn btn-outline btn-sm" onClick={requestClose}>Close</button>
@@ -2324,10 +2414,10 @@ function Modal({ title, onClose, wide, children }) {
   )
 }
 
-function DataTable({ columns, empty, children }) {
+function DataTable({ columns, empty, className = '', children }) {
   const rows = Array.isArray(children) ? children.length : children ? 1 : 0
   return (
-    <div className="table-wrap">
+    <div className={'table-wrap ' + className}>
       <table className="data-table">
         <thead>
           <tr>{columns.map(col => typeof col === 'string'
@@ -2557,7 +2647,7 @@ function AdminCatalog({ section }) {
   const Form = cfg.Form
   const errorBox = error && <div className="msg msg-error" role="alert">{error}</div>
   return (
-    <section>
+    <section className="admin-catalog-panel">
       <div className="table-bar">
         <div><h2>{cfg.label}</h2><p>{cfg.blurb}</p></div>
         <div className="table-bar-actions">
@@ -2589,9 +2679,9 @@ function BookingModal({ item, error, onClose, onUpdate, onRefresh, onProposeResc
   const actionable = OPEN_STATUSES.includes(item.status)
   const bike = [item.bicycle_type, item.bicycle_brand, item.bicycle_model].filter(Boolean).join(' · ')
   return (
-    <Modal title={item.booking_ref} wide onClose={onClose}>
+    <Modal title={item.booking_ref} wide className="booking-review-modal" onClose={onClose}>
       {error && <div className="msg msg-error" role="alert">{error}</div>}
-      <dl className="detail-grid">
+      <dl className="detail-grid booking-review-details">
         <div><dt>Customer</dt><dd>{item.customer_name}<br /><a className="text-link" href={`mailto:${item.customer_email}`}>{item.customer_email}</a></dd></div>
         {item.group_ref && <div><dt>Request group</dt><dd>{item.group_ref} · {item.payment_choice === 'together' ? 'pay together' : 'pay separately'}</dd></div>}
         <div><dt>Status</dt><dd><span className={`status status-${item.status}`}>{label(item.status)}</span></dd></div>
@@ -2691,7 +2781,7 @@ function AdminBookings() {
   const selected = bookings.find(b => b.id === selectedId)
   const count = list => bookings.filter(b => list.includes(b.status)).length
   return (
-    <section>
+    <section className="admin-bookings-panel">
       <div className="stat-row">
         <div className="stat-box"><b>{bookings.length}</b><span>All requests</span></div>
         <div className="stat-box"><b>{count(OPEN_STATUSES)}</b><span>Need action</span></div>
@@ -2701,10 +2791,10 @@ function AdminBookings() {
       <div className="table-bar">
         <div><h2>Booking requests</h2><p>Open a request to confirm a time, add a note or decline it.</p></div>
         <div className="table-bar-actions">
-          <select aria-label="Filter by status" value={filter} onChange={event => setFilter(event.target.value)}>
-            <option value="all">All statuses</option>
-            {BOOKING_STATUSES.map(s => <option key={s} value={s}>{label(s)}</option>)}
-          </select>
+          <label className="admin-status-filter">Filter by status<select aria-label="Filter by status" value={filter} onChange={event => setFilter(event.target.value)}>
+              <option value="all">All statuses</option>
+              {BOOKING_STATUSES.map(s => <option key={s} value={s}>{label(s)}</option>)}
+            </select></label>
           <span className="count-chip">{shown.length} shown</span>
           <button className="btn btn-outline btn-sm" type="button" onClick={load}>Refresh</button>
         </div>
@@ -2712,7 +2802,7 @@ function AdminBookings() {
       {!selected && error && <div className="msg msg-error" role="alert">{error}</div>}
       {notice && <div className="msg msg-success" role="status">{notice}</div>}
       {loading ? <p className="muted">Loading requests…</p> : (
-        <DataTable columns={['Ref', 'Customer', 'Service', 'Bicycle', 'Photo', 'When', 'Status', { label: 'Action', num: true }]} empty={bookings.length ? 'No requests match this filter.' : 'All caught up. New requests will appear here.'}>
+        <DataTable className="booking-requests-table" columns={['Ref', 'Customer', 'Service', 'Bicycle', 'Photo', 'When', 'Status', { label: 'Action', num: true }]} empty={bookings.length ? 'No requests match this filter.' : 'All caught up. New requests will appear here.'}>
           {shown.map(item => (
             <tr key={item.id}>
               <td><strong>{item.booking_ref}</strong></td>
@@ -2814,7 +2904,7 @@ function AdminPayments() {
   const verifiedCount = transactions.filter(transaction => ['verified', 'paid'].includes(transaction.status)).length
   const submittedTotal = transactions.reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0)
   return (
-    <section>
+    <section className="admin-payments-panel">
       <div className="stat-row payment-stat-row">
         <div className="stat-box"><b>{transactions.length}</b><span>All transactions</span></div>
         <div className="stat-box"><b>{pendingCount}</b><span>Needs review</span></div>
@@ -2914,7 +3004,7 @@ function AdminAvailability() {
   const time = value => String(value || '').slice(0, 5)
 
   return (
-    <section>
+    <section className="admin-availability-panel">
       <div className="table-bar"><div><h2>Availability and capacity</h2><p>Repair capacity and drop-off limits are enforced separately. Time zone: Asia/Manila.</p></div></div>
       {error && <div className="msg msg-error" role="alert">{error}</div>}
       {notice && <div className="msg msg-success" role="status">{notice}</div>}
@@ -3070,10 +3160,33 @@ function AdminMechanicProfile() {
       </div>
       <button className="btn btn-primary btn-sm" disabled={busy}>{busy ? 'Saving…' : 'Save public profile'}</button>
     </form>
+    <Lanyard
+      frontImage="/palluh.png"
+      backImage="/palluh.png"
+      strapImage="/band.png"
+      imageFit="cover"
+      cardColor="#ffffff"
+      orientation="portrait"
+      finish="glossy"
+      cornerRadius={0.3}
+      size={0.6}
+      anchor="center"
+      strapLength={0.5}
+      strapColor="#111111"
+      strapWidth={0.65}
+      metal="silver"
+      gravity={1}
+      damping={0.5}
+      elasticity={0.5}
+      breeze={0.5}
+      rigid
+      cardName={form.full_name || 'Mechanic'}
+      cardRole={form.role || 'Bicycle workshop'}
+      interactive
+      intro
+    />
   </section>
 }
-
-/* ── Admin page ───────────────────────────────────────────── */
 function AdminPage({ user, dark }) {
   const [tab, setTab] = useState('bookings')
   const tabs = [['bookings', 'Bookings'], ['payments', 'Payments'], ['availability', 'Availability'], ['services', 'Services'], ['builds', 'Builds'], ['certifications', 'Certifications'], ['profile', 'Mechanic profile']]
@@ -3104,7 +3217,7 @@ function AdminPage({ user, dark }) {
           <p className="page-lead">Manage booking requests and everything shown on the public site, all in one place.</p>
         </div>
       </div>
-      <main className="page-body">
+      <main className="page-body admin-workshop-page">
         <div className="tabs" role="tablist" aria-label="Workshop sections" ref={tabsRef}>
           {tabs.map(([id, text]) => (
             <button key={id} type="button" role="tab" className="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{text}</button>

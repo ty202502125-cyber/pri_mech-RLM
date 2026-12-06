@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { money } from '../utils/formatters'
 import { useServices } from '../hooks/useServices'
-import CircularCarousel from './CircularCarousel'
+import CircularGallery from './CircularGallery'
 
 const CAROUSEL_IMAGES = [
   'photo-1506744038136-46273834b3fb',
@@ -86,11 +86,12 @@ function ServiceCarousel({ services }) {
   }, [])
 
   const items = services.map((s, i) => ({
-    src: serviceImageUrl(s.image_url) || `https://images.unsplash.com/${CAROUSEL_IMAGES[i % CAROUSEL_IMAGES.length]}?w=900&q=80&auto=format&fit=crop`,
+    image: serviceImageUrl(s.image_url) || `https://images.unsplash.com/${CAROUSEL_IMAGES[i % CAROUSEL_IMAGES.length]}?w=900&q=80&auto=format&fit=crop`,
     alt: s.name,
+    text: s.name,
     title: s.name,
     description: s.description || 'Adjustment and inspection of key bicycle systems; may require inspection.',
-    subtitle: `From ${money(s.starting_price)}`,
+    subtitle: `From ${money(s.starting_price)} · ${s.estimated_minutes} min`,
     duration: `${s.estimated_minutes} min`,
   }))
 
@@ -100,22 +101,20 @@ function ServiceCarousel({ services }) {
 
   return (
     <div className="svc-carousel" ref={containerRef}>
-      <CircularCarousel
+      <CircularGallery
         items={items}
-        preset="cylinder"
-        intro="rise"
-        cardWidth={cardWidth}
-        aspectRatio={1}
-        autoplay="step"
-        interval={5}
-        pauseOnHover={false}
-        speed={14}
-        captions
-        captionPosition="bottom"
-        cornerRadius={32}
-        tilt={-5}
-        gap={25}
-        focusOnClick
+        bend={3}
+        itemSize={cardWidth / 520}
+        itemAspect={1}
+        gap={0.26}
+        fadeEdges={0.12}
+        shadow={0.25}
+        scrollSpeed={2}
+        autoScroll={0}
+        snap
+        showTitles
+        openOnClick
+        intro
       />
     </div>
   )

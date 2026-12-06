@@ -226,8 +226,9 @@ export default function MyBookingsPage({ user }) {
           <div className="dash-hd"><div><span className="eyebrow">Workshop messages</span><h2 id="notifications-heading" className="section-h2">Notifications.</h2></div></div>
           <div className="booking-list">{notifications.slice(0, 10).map(item => <article className="booking-card" key={item.id}><div><h3>{item.title}</h3><p>{item.body}</p><small>{dt(item.created_at)}</small></div>{!item.read_at && <button className="btn btn-outline btn-sm" type="button" onClick={() => markNotificationRead(item.id)}>Mark read</button>}</article>)}</div>
         </section>}
-        <div className="dash-hd">
-          <div />
+        <section className="account-requests" aria-labelledby="requests-heading">
+          <div className="dash-hd">
+            <div><span className="eyebrow">Booking history</span><h2 id="requests-heading" className="section-h2">My requests.</h2></div>
           <Link className="btn btn-primary" to="/book">New booking</Link>
         </div>
         {error && <div className="msg msg-error">{error}</div>}
@@ -241,7 +242,7 @@ export default function MyBookingsPage({ user }) {
         ) : (
           <div className="booking-list">
             {bookings.map(item => (
-              <article className="booking-card" key={item.id}>
+              <article className="booking-card request-card" key={item.id}>
                 <div>
                   <div className="booking-ref">{item.booking_ref} · {item.service_name}</div>
                   <h3>{item.bicycle_type}{item.bicycle_brand ? ` · ${item.bicycle_brand}` : ''}</h3>
@@ -255,6 +256,7 @@ export default function MyBookingsPage({ user }) {
             ))}
           </div>
         )}
+        </section>
       </main>
       <Footer />
     </>

@@ -179,7 +179,11 @@ export default function RepairWorkspace({ booking, onUpdated }) {
         </form>
     ) : <>
       <ol className="repair-stage-list" aria-label="Repair progress">
-        {repairStages.map(stage => <li className={repairStages.indexOf(stage) <= repairStages.indexOf(repair.status) ? 'is-complete' : ''} key={stage}>{label(stage)}</li>)}
+        {repairStages.map(stage => {
+          const stageIndex = repairStages.indexOf(stage)
+          const currentIndex = repairStages.indexOf(repair.status)
+          return <li className={`${stageIndex <= currentIndex ? 'is-complete' : ''}${stageIndex === currentIndex ? ' is-current' : ''}`} key={stage}>{label(stage)}</li>
+        })}
       </ol>
       <div className="repair-detail-grid">
         <div><strong>Inspection</strong><p>{repair.inspection_notes || 'Not recorded yet.'}</p></div>
@@ -328,8 +332,14 @@ export default function RepairWorkspace({ booking, onUpdated }) {
         {parts.map(part => <div key={part.id}><span>{part.part_name} × {part.quantity} · {money(part.unit_cost)} each</span><span>{money(Number(part.unit_cost) * Number(part.quantity))}</span>{part.notes && <small>{part.notes}</small>}</div>)}
       </div>}
       {history.length > 0 && <details className="repair-history">
-        <summary>Progress history</summary>
-        <ul>{history.map((entry, index) => <li key={`${entry.created_at}-${index}`}><strong>{label(entry.new_status)}</strong> · {new Date(entry.created_at).toLocaleString()}{entry.note && <span>{entry.note}</span>}</li>)}</ul>
+        <summary><span>Progress history</span><small>{history.length} updates</small></summary>
+        <ul>{history.map((entry, index) => <li key={`${entry.created_at}-${index}`}>
+          <span className="repair-history-marker" aria-hidden="true" />
+          <div className="repair-history-content">
+            <div className="repair-history-head"><strong>{label(entry.new_status)}</strong><time dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleString()}</time></div>
+            {entry.note && <p>{entry.note}</p>}
+          </div>
+        </li>)}</ul>
       </details>}
     </>}
   </section>

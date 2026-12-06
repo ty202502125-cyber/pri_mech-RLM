@@ -1,0 +1,58 @@
+.flex-carousel {
+  --flex-card-w: clamp(190px, 25vw, 320px);
+  --flex-card-gap: 28px;
+  --flex-card-radius: 20px;
+  position: relative;
+  min-height: 500px;
+  overflow: hidden;
+  padding: 28px 0 84px;
+  outline: none;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: contain;
+}
+.flex-carousel::before, .flex-carousel::after { content: ''; position: absolute; z-index: 2; left: 50%; pointer-events: none; border-radius: 50%; transform: translateX(-50%); }
+.flex-carousel::before { top: 8%; width: 58%; height: 70%; background: radial-gradient(ellipse, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent 70%); filter: blur(18px); }
+.flex-carousel::after { bottom: 18%; width: 42%; height: 12%; background: rgba(0, 0, 0, .18); filter: blur(20px); }
+.flex-carousel:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); border-radius: var(--radius-sm); }
+.flex-carousel.is-dragging { cursor: grabbing; }
+.flex-carousel__fallback { position: relative; z-index: 3; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; height: 100%; overflow: auto; padding: 12px 16px 84px; }
+.flex-carousel__fallback-card { min-width: 0; margin: 0; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--flex-card-radius); background: var(--surface-solid); box-shadow: 0 18px 34px rgba(0, 0, 0, .22); }
+.flex-carousel__fallback-card img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.flex-carousel__fallback-card figcaption { display: grid; gap: 4px; padding: 12px 14px 14px; }
+.flex-carousel__fallback-card strong { color: var(--ink); font-size: 14px; }
+.flex-carousel__fallback-card span { color: var(--ink-2); font-size: 12px; line-height: 1.45; }
+.flex-carousel__viewport { position: relative; z-index: 3; height: 350px; overflow: visible; }
+.flex-carousel__track { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transform: translateX(var(--flex-drag-offset, 0px)); transition: transform .25s var(--ease-out-strong); }
+.flex-carousel.is-dragging .flex-carousel__track { transition: none; }
+.flex-carousel__card { position: absolute; left: 50%; width: var(--flex-card-w); aspect-ratio: 4 / 3; padding: 0; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--flex-card-radius); background: var(--surface-solid); box-shadow: 0 18px 34px rgba(0, 0, 0, .22); cursor: grab; transform: translateX(calc(-50% + var(--flex-distance) * (var(--flex-card-w) + var(--flex-card-gap)))) scale(var(--flex-scale)); opacity: var(--flex-opacity); transition: transform .55s var(--ease-out-strong), opacity .35s ease, filter .35s ease, box-shadow .35s ease; }
+.flex-carousel__card:not(.is-active) { filter: saturate(.72); }
+.flex-carousel__card.is-active { z-index: 2; box-shadow: 0 24px 52px rgba(0, 0, 0, .3); cursor: zoom-in; }
+.flex-carousel__card:active { cursor: grabbing; }
+.flex-carousel__card img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.flex-carousel__edge { position: absolute; z-index: 4; top: 6%; bottom: 22%; width: 16%; pointer-events: none; filter: blur(12px); }
+.flex-carousel__edge--left { left: -4%; background: linear-gradient(90deg, var(--bg), transparent); }
+.flex-carousel__edge--right { right: -4%; background: linear-gradient(270deg, var(--bg), transparent); }
+.flex-carousel__caption { position: relative; z-index: 5; display: grid; justify-items: center; gap: 4px; margin-top: 18px; padding: 0 20px; text-align: center; }
+.flex-carousel__caption strong { color: var(--ink); font-size: clamp(1.15rem, 2vw, 1.45rem); }
+.flex-carousel__caption span { color: var(--ink-2); font-size: 13px; }
+.flex-carousel__caption small { color: var(--ink-3); font-family: var(--mono); font-size: 11px; }
+.flex-carousel__controls { position: absolute; z-index: 6; right: 18px; bottom: 18px; display: flex; align-items: center; gap: 6px; }
+.flex-carousel__controls button { min-width: 36px; height: 36px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-solid); color: var(--ink); font: 700 12px var(--font); cursor: pointer; }
+.flex-carousel__controls button:first-child, .flex-carousel__controls button:last-child { font-size: 22px; line-height: 1; }
+.flex-carousel__controls button:hover { border-color: var(--accent-2); color: var(--accent-2); }
+@media (max-width: 720px) {
+  .flex-carousel { --flex-card-w: min(72vw, 300px); min-height: 440px; padding-top: 20px; }
+  .flex-carousel__viewport { height: 285px; }
+  .flex-carousel__controls { right: 50%; transform: translateX(50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flex-carousel__track, .flex-carousel__card { transition: none; }
+  .flex-carousel::before, .flex-carousel::after { filter: none; }
+}
+
+@media (max-width: 720px) {
+  .flex-carousel__fallback { grid-template-columns: 1fr; padding-inline: 12px; }
+}
