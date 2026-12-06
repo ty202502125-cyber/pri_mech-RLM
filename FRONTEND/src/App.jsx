@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { gsap } from 'gsap'
@@ -13,7 +13,11 @@ import ShapeWaves from './ShapeWaves'
 import FluxLines from './FluxLines'
 import DepthCarousel from './components/DepthCarousel'
 import GooeyNav from './components/GooeyNav'
+import SwipeRow from './components/SwipeRow'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { Delete02Icon, PencilEdit02Icon } from '@hugeicons/core-free-icons'
 import SquishSwitch from './components/SquishSwitch'
+import SplashCursor from './components/SplashCursor'
 import Lanyard from './components/Lanyard'
 import Folder from './components/Folder'
 import ProfileCard from './components/ProfileCard'
@@ -534,10 +538,6 @@ function CredentialFolder({ label, items, color = '#3d8bff' }) {
 
   return <>
     <div className="credential-folder" aria-label={`${label} folder`}>
-      <div className="credential-folder-brand" aria-label="Spokes workshop">
-        <span className="credential-folder-brand__icon"><WrenchIcon /></span>
-        <span className="credential-folder-brand__name">Spokes workshop</span>
-      </div>
       <Folder
         label={label}
         items={folderItems}
@@ -704,6 +704,7 @@ function MechanicSection() {
               delay={4000}
               cardDistance={60}
               verticalDistance={70}
+              exitDirection="right"
               depth={90}
               skewAmount={6}
               visibleCards={4}
@@ -2550,6 +2551,7 @@ function AdminCatalog({ section }) {
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [rowReset, setRowReset] = useState({})   // remounts a SwipeRow after a cancelled/failed swipe-delete
 
   async function load() {
     setLoading(true)
@@ -2603,46 +2605,49 @@ function AdminCatalog({ section }) {
     }
     if (ok) setModal(null)
   }
-  function remove(item) {
+  const bumpRow = id => setRowReset(prev => ({ ...prev, [id]: (prev[id] || 0) + 1 }))
+  async function remove(item) {
     const name = item.name || item.title
-    if (!window.confirm(`Delete "${name}"? This cannot be undone.`)) return
-    run(() => api.delete(`${cfg.admin}/${item.id}`), cfg.one + ' removed.')
+    if (!window.confirm(`Delete "${name}"? This cannot be undone.`)) { bumpRow(item.id); return false }
+    const ok = await run(() => api.delete(`${cfg.admin}/${item.id}`), cfg.one + ' removed.')
+    if (!ok) bumpRow(item.id)
+    return ok
   }
-  const actions = item => (
-    <td className="row-actions">
-      <button className="btn btn-outline btn-sm" type="button" onClick={() => { setError(''); setModal({ item }) }}>Edit</button>
-      <button className="btn btn-danger btn-sm" type="button" disabled={busy} onClick={() => remove(item)}>Delete</button>
-    </td>
+
+  // Descriptive rows swipe open to Edit; a full swipe (or tapping Delete) commits the delete.
+  const swipeRow = (item, title, description, meta) => (
+    <SwipeRow
+      key={`${item.id}-${rowReset[item.id] || 0}`}
+      label={title}
+      height={96}
+      radius={16}
+      actionWidth={80}
+      direction="left"
+      actionColor="#e5484d"
+      drawerColor="#3f3f46"
+      rowColor="var(--surface-solid)"
+      textColor="var(--ink)"
+      disabled={busy}
+      style={{ marginBottom: 8 }}
+      actions={[
+        { id: 'delete', label: 'Delete', icon: <HugeiconsIcon icon={Delete02Icon} size={20} /> },
+        { id: 'edit', label: 'Edit', icon: <HugeiconsIcon icon={PencilEdit02Icon} size={20} />, onSelect: () => { setError(''); setModal({ item }) } },
+      ]}
+      onCommit={action => { if (action.id === 'delete') remove(item) }}
+    >
+      {item.image_url && <PortfolioImage className="swipe-row-thumb" src={mediaUrl(item.image_url)} alt={title} />}
+      <span className="swipe-row-content">
+        <strong>{title}</strong>
+        {description && <span className="swipe-row-desc">{description}</span>}
+        {meta && <span className="swipe-row-meta">{meta}</span>}
+      </span>
+    </SwipeRow>
   )
 
   let rows = []
-  if (section === 'services') rows = items.map(s => (
-    <tr key={s.id}>
-      <td>{s.image_url ? <PortfolioImage className="thumb" src={mediaUrl(s.image_url)} alt={s.name} /> : <span className="muted">No image</span>}</td>
-      <td><strong>{s.name}</strong></td>
-      <td><span className="cell-wrap">{s.description}</span></td>
-      <td className="num">{money(s.starting_price)}</td>
-      <td className="num">{s.estimated_minutes} min</td>
-      <td>{s.requires_inspection ? 'Required' : '—'}</td>
-      <td><span className={'pill ' + (s.is_active ? 'pill-on' : 'pill-off')}>{s.is_active ? 'Visible' : 'Hidden'}</span></td>
-      {actions(s)}
-    </tr>))
-  if (section === 'builds') rows = items.map(b => (
-    <tr key={b.id}>
-      <td><PortfolioImage className="thumb" src={mediaUrl(b.image_url)} alt={b.title} /></td>
-      <td><strong>{b.title}</strong></td>
-      <td>{b.owner_name}</td>
-      <td>{b.social_url ? <a className="text-link" href={b.social_url} target="_blank" rel="noreferrer">Open link</a> : '—'}</td>
-      {actions(b)}
-    </tr>))
-  if (section === 'certifications') rows = items.map(c => (
-    <tr key={c.id}>
-      <td><PortfolioImage className="thumb" src={mediaUrl(c.image_url)} alt={c.title} /></td>
-      <td>{c.body}</td>
-      <td><strong>{c.title}</strong></td>
-      <td className="num">{c.year}</td>
-      {actions(c)}
-    </tr>))
+  if (section === 'services') rows = items.map(s => swipeRow(s, s.name, s.description, `${money(s.starting_price)} · ${s.estimated_minutes} min${s.requires_inspection ? ' · Inspection required' : ''} · ${s.is_active ? 'Visible' : 'Hidden'}`))
+  if (section === 'builds') rows = items.map(b => swipeRow(b, b.title, b.owner_name ? `Owner: ${b.owner_name}` : '', b.social_url ? 'Has social link' : ''))
+  if (section === 'certifications') rows = items.map(c => swipeRow(c, c.title, c.body, c.year ? String(c.year) : ''))
 
   const Form = cfg.Form
   const errorBox = error && <div className="msg msg-error" role="alert">{error}</div>
@@ -2658,9 +2663,7 @@ function AdminCatalog({ section }) {
       </div>
       {!modal && errorBox}
       {notice && <div className="msg msg-success" role="status">{notice}</div>}
-      {loading ? <p className="muted">Loading…</p> : (
-        <DataTable columns={cfg.columns} empty={'No ' + cfg.label.toLowerCase() + ' yet. Use the add button to create one.'}>{rows}</DataTable>
-      )}
+      {loading ? <p className="muted">Loading…</p> : items.length ? <div className="admin-swipe-list">{rows}</div> : <p className="muted">{'No ' + cfg.label.toLowerCase() + ' yet. Use the add button to create one.'}</p>}
       {modal && (
         <Modal title={(modal.item ? 'Edit ' : 'Add ') + cfg.one.toLowerCase()} onClose={() => { setModal(null); setError('') }}>
           {errorBox}
@@ -3190,23 +3193,8 @@ function AdminMechanicProfile() {
 function AdminPage({ user, dark }) {
   const [tab, setTab] = useState('bookings')
   const tabs = [['bookings', 'Bookings'], ['payments', 'Payments'], ['availability', 'Availability'], ['services', 'Services'], ['builds', 'Builds'], ['certifications', 'Certifications'], ['profile', 'Mechanic profile']]
-  // Sliding tab indicator — measured, transform-only, reduced-motion safe.
-  const tabsRef = useRef(null)
-  const [tabInd, setTabInd] = useState({ x: 0, w: 0, ready: false })
-  useLayoutEffect(() => {
-    const el = tabsRef.current
-    if (!el) return
-    const measure = () => {
-      const active = el.querySelector('.tab[aria-selected="true"]')
-      if (!active) return
-      setTabInd({ x: active.offsetLeft, w: active.offsetWidth, ready: true })
-    }
-    measure()
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
-    if (ro) ro.observe(el)
-    window.addEventListener('resize', measure)
-    return () => { if (ro) ro.disconnect(); window.removeEventListener('resize', measure) }
-  }, [tab])
+  // Same gooey pill animation as the navbar (GooeyNav), driving the workshop tabs.
+  const activeTabIndex = tabs.findIndex(([id]) => id === tab)
   return (
     <>
       <div className="page-banner page-banner-animated">
@@ -3218,11 +3206,23 @@ function AdminPage({ user, dark }) {
         </div>
       </div>
       <main className="page-body admin-workshop-page">
-        <div className="tabs" role="tablist" aria-label="Workshop sections" ref={tabsRef}>
-          {tabs.map(([id, text]) => (
-            <button key={id} type="button" role="tab" className="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{text}</button>
-          ))}
-          <span className="tab-indicator" aria-hidden="true" style={{ width: tabInd.w, transform: `translateX(${tabInd.x}px)`, opacity: tabInd.ready ? 1 : 0 }} />
+        <div className="admin-workshop-tabs">
+          <GooeyNav
+            ariaLabel="Workshop sections"
+            items={tabs.map(([, text]) => ({ label: text }))}
+            activeIndex={activeTabIndex}
+            onChange={index => setTab(tabs[index][0])}
+            theme={dark ? 'dark' : 'light'}
+            size="md"
+            frame
+            particleCount={15}
+            spread={56}
+            animationTime={600}
+            timeVariance={300}
+            gooeyness={0.5}
+            wobble={0.5}
+            hoverEffect
+          />
         </div>
         {tab === 'bookings' ? <AdminBookings />
           : tab === 'payments' ? <AdminPayments />
@@ -3278,6 +3278,24 @@ function AppShell() {
   return (
     <>
       <CursorEffects />
+      <SplashCursor
+        rainbow={false}
+        size={1}
+        force={1}
+        swirl={3}
+        trail={1}
+        clickSplash
+        colorSpeed={1}
+        intensity={1}
+        momentum={1}
+        shading={1}
+        glow={0}
+        quality="high"
+        intro
+        contained={false}
+        theme={dark ? 'dark' : 'light'}
+        zIndex={301}
+      />
       <ScrollProgress />
       <Header user={user} onLogout={logout} dark={dark} onToggleTheme={() => setDark(current => !current)} />
       <ScrollManager />

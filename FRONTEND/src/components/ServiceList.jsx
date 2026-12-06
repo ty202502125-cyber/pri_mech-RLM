@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { money } from '../utils/formatters'
 import { useServices } from '../hooks/useServices'
-import CircularGallery from './CircularGallery'
+import Carousel from './Carousel'
 
 const CAROUSEL_IMAGES = [
   'photo-1506744038136-46273834b3fb',
@@ -74,47 +74,34 @@ function serviceImageUrl(value) {
 }
 
 function ServiceCarousel({ services }) {
-  const containerRef = useRef(null)
-  const [containerWidth, setContainerWidth] = useState(0)
-
-  useEffect(() => {
-    const node = containerRef.current
-    if (!node) return
-    const observer = new ResizeObserver(([entry]) => setContainerWidth(entry.contentRect.width))
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
-
   const items = services.map((s, i) => ({
+    id: s.id,
     image: serviceImageUrl(s.image_url) || `https://images.unsplash.com/${CAROUSEL_IMAGES[i % CAROUSEL_IMAGES.length]}?w=900&q=80&auto=format&fit=crop`,
     alt: s.name,
-    text: s.name,
     title: s.name,
-    description: s.description || 'Adjustment and inspection of key bicycle systems; may require inspection.',
-    subtitle: `From ${money(s.starting_price)} · ${s.estimated_minutes} min`,
-    duration: `${s.estimated_minutes} min`,
+    description: `${s.description || 'A careful workshop service with clear recommendations for your bicycle.'} From ${money(s.starting_price)} · ${s.estimated_minutes} min.`
   }))
 
-  const cardWidth = containerWidth
-    ? Math.min(580, Math.max(300, Math.round(containerWidth / 1.5)))
-    : 520
-
   return (
-    <div className="svc-carousel" ref={containerRef}>
-      <CircularGallery
+    <div className="svc-carousel">
+      <Carousel
         items={items}
-        bend={3}
-        itemSize={cardWidth / 520}
-        itemAspect={1}
-        gap={0.26}
-        fadeEdges={0.12}
-        shadow={0.25}
-        scrollSpeed={2}
-        autoScroll={0}
-        snap
-        showTitles
-        openOnClick
-        intro
+        baseWidth={300}
+        aspectRatio={1.25}
+        effect="tilt"
+        indicator="dots"
+        frame
+        arrows={false}
+        loop={false}
+        autoplay={false}
+        autoplayDelay={3000}
+        pauseOnHover={false}
+        theme="dark"
+        peek={0}
+        gap={16}
+        radius={12}
+        draggable
+        round={false}
       />
     </div>
   )
@@ -124,10 +111,12 @@ export default function ServiceList({ variant = 'grid' }) {
   const { services, error, loading } = useServices()
 
   if (error) return <p className="inline-err">{error}</p>
-  if (loading) return <p className="muted">Loading services…</p>
+  if (loading) return <p className="muted">Loading servicesâ€¦</p>
   if (!services.length) return <p className="muted">No services listed yet.</p>
 
   return variant === 'carousel'
     ? <ServiceCarousel services={services} />
     : <ServiceGrid services={services} />
 }
+
+

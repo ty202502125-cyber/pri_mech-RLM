@@ -64,6 +64,12 @@ const STEP = 1 / 240;
 const PAD = 32;
 const AXES = ['x', 'y', 'z', 'r', 'p'];
 const DOWN = { x: 0, y: 1 };
+const EXIT_DIRECTIONS = {
+  down: DOWN,
+  right: { x: 1, y: 0 },
+  left: { x: -1, y: 0 },
+  up: { x: 0, y: -1 }
+};
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -136,6 +142,7 @@ const CardSwap = forwardRef(
       autoplay = true,
       pauseOnHover = true,
       draggable = true,
+      exitDirection = 'down',
       speed = 1,
       bounce = 0.35,
       parallax = 0.5,
@@ -197,6 +204,7 @@ const CardSwap = forwardRef(
       autoplay,
       pauseOnHover,
       draggable,
+      exitDirection,
       speed: clamp(speed, 0.1, 4),
       bounce: clamp(bounce, 0, 1),
       parallax: clamp(parallax, 0, 1),
@@ -466,7 +474,7 @@ const CardSwap = forwardRef(
           state.order = [...state.order.slice(1), front.index];
           settleOrder(time, stagger * 1000);
           front.phase = 'exit';
-          front.dir = options.dir ?? DOWN;
+          front.dir = options.dir ?? (EXIT_DIRECTIONS[s.exitDirection] || DOWN);
           front.tilt = options.tilt ?? 0;
           front.top = ++state.layers;
           front.under = false;

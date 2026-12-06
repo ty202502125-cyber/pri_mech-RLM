@@ -402,10 +402,6 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
 .mech-creds > .mech-cert-panel { background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015)); }
 .mech-creds .mech-block-h { font-family: var(--serif); font-size: clamp(1.35rem, 2vw, 1.65rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; margin-bottom: 18px; }
 .credential-folder { display: grid; min-height: 360px; place-items: center; align-content: center; gap: 18px; padding: 14px 0 8px; }
-.credential-folder-brand { display: inline-flex; align-items: center; gap: 9px; color: var(--ink-2); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.credential-folder-brand__icon { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid color-mix(in srgb, var(--accent-2) 60%, var(--line)); border-radius: 9px; background: color-mix(in srgb, var(--accent-2) 16%, transparent); color: var(--accent-2); }
-.credential-folder-brand__icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
-.credential-folder-brand__name { color: var(--accent-2); }
 .credential-folder .folder-root { flex: none; }
 .credential-folder .folder-stage { cursor: pointer; }
 .credential-folder + .cert-lightbox { font-family: var(--font); }
@@ -1268,11 +1264,16 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
 /* ── Admin: stats, tabs, tables, modals ───────────────────── */
 .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; margin-bottom: 36px; }
 
-.admin-workshop-page .tabs { position: sticky; top: calc(var(--header-h) + 10px); z-index: 20; margin-bottom: 32px; padding: 6px; border: 1px solid var(--line-strong); border-radius: 14px; background: color-mix(in srgb, var(--surface-solid) 92%, transparent); box-shadow: 0 10px 24px rgba(0, 0, 0, .12); }
-.admin-workshop-page .tab { min-height: 44px; padding-inline: 18px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--ink-2); font-size: 12px; }
-.admin-workshop-page .tab:hover { border-color: var(--line); background: var(--surface-hover); color: var(--ink); }
-.admin-workshop-page .tab[aria-selected="true"] { border-color: var(--line-strong); background: var(--ink); color: var(--bg); box-shadow: none; }
-.admin-workshop-page .tab-indicator { display: none; }
+/* Workshop tabs use the navbar's GooeyNav; wrapper keeps the sticky bar behavior. */
+.admin-workshop-tabs { position: sticky; top: calc(var(--header-h) + 10px); z-index: 20; margin-bottom: 32px; }
+
+/* SwipeRow catalog rows (Services / Builds / Certifications) */
+.admin-swipe-list .swipe-row__clip { border: 1px solid var(--line); }
+.admin-swipe-list .swipe-row-thumb { width: 56px; height: 56px; flex: none; border-radius: 10px; object-fit: cover; }
+.admin-swipe-list .swipe-row-content { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.admin-swipe-list .swipe-row-content strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-swipe-list .swipe-row-desc { display: -webkit-box; overflow: hidden; color: var(--ink-2); font-size: 13px; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.admin-swipe-list .swipe-row-meta { color: var(--ink-3); font-size: 12px; }
 .admin-workshop-page .stat-row { gap: 12px; margin-bottom: 28px; }
 .admin-workshop-page .stat-box { display: grid; gap: 8px; min-height: 100px; padding: 18px 20px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-solid); box-shadow: 0 10px 24px rgba(0, 0, 0, .08); }
 .admin-workshop-page .stat-box b { font-size: clamp(1.8rem, 3.5vw, 2.7rem); color: var(--ink); }
