@@ -579,26 +579,26 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
   .reviews-marquee__inner { transform: none; }
 }
 /* Phones: the single animated Marquee column carries every review. Cards are
-   deliberately compact (and backdrop blur is removed) so the vertical
-   animation stays smooth on mobile GPUs; press-and-hold pauses the scroll
-   because hover pause cannot happen on touch. Desktop/tablet rules above
-   are unchanged. */
+   compact (and backdrop blur is removed) so the vertical animation stays smooth
+   on mobile GPUs; press-and-hold pauses the scroll because hover pause cannot
+   happen on touch. Desktop/tablet rules above are unchanged. */
 @media (max-width: 600px) {
-  .reviews-marquee { --marquee-gap: .65rem; }
-  .reviews-marquee-card { width: min(13rem, 62vw); padding: 12px; border-radius: 14px; backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .reviews-marquee-card::before { top: 8px; left: 10px; font-size: 1.25rem; }
-  .reviews-marquee-card__head { gap: 6px; margin-bottom: 6px; }
-  .reviews-marquee-card__av { width: 26px; height: 26px; border-radius: 8px; font-size: 10px; }
-  .reviews-marquee .testi-name { font-size: 10.5px; }
-  .reviews-marquee .testi-ride { font-size: 9px; }
-  .reviews-marquee .rating-stars { gap: 2px; margin: 0 0 6px; }
-  .reviews-marquee .rating-stars svg { width: 12px; height: 12px; }
-  .reviews-marquee-card__quote { display: block; -webkit-line-clamp: unset; overflow: visible; margin-bottom: 8px; font-size: .72rem; line-height: 1.45; }
-  .reviews-marquee-card__meta { gap: 6px; }
-  .reviews-marquee .verified-badge { padding: 1px 5px; font-size: 7.5px; }
-  .reviews-marquee .testi-svc { font-size: 9px; }
-  .reviews-marquee__fade--top, .reviews-marquee__fade--bottom { height: 12%; }
-  .reviews-marquee__fade--left, .reviews-marquee__fade--right { width: 6%; }
+  .reviews-marquee { --marquee-gap: .8rem; height: 22rem; }
+  .testi-section .reviews-marquee__col { height: 22rem; }
+  .reviews-marquee-card { width: min(16rem, 78vw); padding: 16px; border-radius: 16px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .reviews-marquee-card::before { top: 10px; left: 12px; font-size: 1.5rem; }
+  .reviews-marquee-card__head { gap: 10px; margin-bottom: 10px; }
+  .reviews-marquee-card__av { width: 38px; height: 38px; border-radius: 10px; font-size: 13px; }
+  .reviews-marquee .testi-name { font-size: 12px; }
+  .reviews-marquee .testi-ride { font-size: 10px; }
+  .reviews-marquee .rating-stars { gap: 3px; margin: 0 0 8px; }
+  .reviews-marquee .rating-stars svg { width: 14px; height: 14px; }
+  .reviews-marquee-card__quote { display: block; -webkit-line-clamp: unset; overflow: visible; margin-bottom: 10px; font-size: .84rem; line-height: 1.55; }
+  .reviews-marquee-card__meta { gap: 8px; }
+  .reviews-marquee .verified-badge { padding: 2px 7px; font-size: 8.5px; }
+  .reviews-marquee .testi-svc { font-size: 10px; }
+  .reviews-marquee__fade--top, .reviews-marquee__fade--bottom { height: 14%; }
+  .reviews-marquee__fade--left, .reviews-marquee__fade--right { width: 8%; }
   .reviews-marquee .marquee--pause-on-hover:active .marquee__chunk { animation-play-state: paused; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1472,18 +1472,61 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
   .admin-bookings-panel .table-bar-actions { align-items: stretch; }
   .admin-status-filter { flex: 1 1 220px; }
   .admin-status-filter select { width: 100%; min-width: 0; }
+  .admin-status-filter .glide-select { width: 100%; min-width: 0; }
+  .admin-status-filter .glide-select__trigger { width: 100%; min-width: 0; }
   .admin-catalog-panel .table-bar,
   .admin-payments-panel .table-bar,
   .admin-availability-panel .table-bar,
   .mechanic-profile-editor .table-bar { align-items: stretch; padding: 18px; }
   .admin-catalog-panel .table-bar-actions,
   .admin-payments-panel .table-bar-actions { align-items: stretch; }
+
+  /* Admin/workshop mobile layout */
+  .admin-workshop-tabs { overflow: visible; padding-bottom: 0; margin-bottom: 20px; top: calc(var(--header-h) + 6px); }
+  .admin-workshop-tabs .gooey-nav { width: 100%; max-width: 100%; --gn-pad: 4px; --gn-gap: 4px; --gn-font: 12px; --gn-x: 10px; --gn-y: 7px; display: flex; }
+  .admin-workshop-tabs .gooey-nav__stage { width: 100%; }
+  .admin-workshop-tabs .gooey-nav__list { flex-wrap: wrap; justify-content: center; }
+  .admin-workshop-tabs .gooey-nav__link { white-space: nowrap; }
+  .admin-workshop-page .table-bar { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .admin-workshop-page .table-bar-actions { width: 100%; justify-content: flex-start; gap: 10px; }
+  .admin-workshop-page .table-bar-actions > * { flex: 0 1 auto; }
+  .admin-workshop-page .table-bar-actions .count-chip { justify-content: center; }
+  .admin-workshop-page .admin-filter-label { width: 100%; flex-direction: column; align-items: stretch; gap: 6px; }
+  .admin-workshop-page .admin-filter-label .glide-select,
+  .admin-workshop-page .admin-filter-label .glide-select__trigger { width: 100%; min-width: 0; }
+  .admin-workshop-page .stat-box { min-height: 84px; padding: 14px 16px; }
+  .admin-workshop-page .workspace-panel { padding: 18px; }
+  .admin-workshop-page .btn { padding: 10px 14px; font-size: 12px; }
+  .admin-workshop-page .btn-sm { padding: 7px 10px; font-size: 10px; }
+  .admin-workshop-page .row-actions .btn { white-space: nowrap; }
+  .admin-catalog-panel .data-table .thumb { width: 52px; height: 44px; }
+  .admin-payments-panel .data-table { min-width: 860px; }
+  .admin-bookings-panel .data-table th,
+  .admin-bookings-panel .data-table td,
+  .admin-catalog-panel .data-table th,
+  .admin-catalog-panel .data-table td,
+  .admin-payments-panel .data-table th,
+  .admin-payments-panel .data-table td { padding: 10px 12px; font-size: 12px; vertical-align: top; }
+  .admin-bookings-panel .booking-requests-table .status { min-width: 0; padding: 6px 8px; font-size: 9px; gap: 5px; }
+  .admin-bookings-panel .data-table td small { font-size: 11px; line-height: 1.35; }
+  .admin-bookings-panel .row-actions { text-align: left; }
+  .booking-review-modal .modal-actions { flex-direction: row; flex-wrap: wrap; gap: 10px; }
+  .booking-review-modal .modal-actions .btn { width: auto; }
+  .payment-proof-frame { min-height: 58vh; }
 }
 
 @media (max-width: 520px) {
   .stat-row { grid-template-columns: 1fr 1fr; }
   .table-bar-actions { width: 100%; }
   .table-bar-actions select { min-width: 0; flex: 1 1 180px; }
+  .admin-workshop-page .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .admin-workshop-page .table-bar-actions { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .admin-workshop-page .table-bar-actions > * { width: auto; }
+  .admin-workshop-page .page-h1 { font-size: clamp(2rem, 10vw, 3rem); }
+  .admin-workshop-page .modal-actions .btn { width: auto; }
+  .mechanic-profile-editor > .workspace-panel { padding: 18px; }
+  .mechanic-profile-editor .profile-editor-list { padding: 14px; }
+  .mechanic-profile-editor .profile-editor-row { padding: 12px; }
 }
 
 .thumb { width: 56px; height: 56px; object-fit: cover; border: 2px solid var(--ink); background: var(--c-green); }
@@ -1576,6 +1619,12 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
   .repair-stage-list::before { display: none; }
   .repair-detail-grid, .repair-action-grid { grid-template-columns: 1fr; }
   .repair-history-head { align-items: flex-start; flex-direction: column; gap: 4px; }
+}
+
+@media (max-width: 520px) {
+  .booking-review-modal .repair-stage-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; }
+  .booking-review-modal .modal-section { margin-inline: 0; padding-inline: 0; }
+  .admin-availability-panel .availability-day-list { grid-template-columns: 1fr; }
 }
 
 .workspace-form { display: grid; gap: 18px; }
@@ -5728,8 +5777,8 @@ body.cursor-effects-enabled::after,
     --gb-top-h: calc(var(--header-h, 76px) + 1.25rem);
     --gb-bottom-h: 3.5rem;
   }
-  .reviews-marquee { height: 18rem; }
-  .testi-section .reviews-marquee__col { height: 18rem; }
+  .reviews-marquee { height: 22rem; }
+  .testi-section .reviews-marquee__col { height: 22rem; }
   .hero { padding: 56px 0 72px; }
   .modal-backdrop { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 }
