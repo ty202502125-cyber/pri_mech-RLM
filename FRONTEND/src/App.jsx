@@ -213,12 +213,6 @@ function Footer() {
   return (
     <footer className="ftr" id="site-footer">
       <div className="ftr-inner">
-        <div className="ftr-identity">
-          <div className="ftr-credentials">
-            <strong>Palluh, Abdallah J.</strong>
-            <span>Head Mechanic &amp; Student</span>
-          </div>
-        </div>
         <div className="ftr-contact">
           <span className="ftr-kicker">Talk to the mechanic</span>
           <div className="ftr-contact-links">
@@ -227,7 +221,7 @@ function Footer() {
             <HoverInteraction icon={<span className="ftr-email-icon"><ContactIcon type="email" /></span>}>
               <span>
                 <small>Gmail</small>
-                <strong>abdallahpalluh@gmail.com</strong>
+                <strong>abdallahpalluh@<wbr />gmail.com</strong>
               </span>
             </HoverInteraction>
             <span className="ftr-arrow" aria-hidden="true">↗</span>
@@ -868,17 +862,6 @@ function ReviewsMarquee({ reviews }) {
     if (!column.length && reviews.length) column.push(reviews[index % reviews.length])
   })
   const columnReverse = [false, true, true, false]
-
-  // Phones get a plain stacked list instead of the auto-scrolling marquee:
-  // every review is listed in order with its full comment, so nothing scrolls
-  // past unread. Desktop/tablet keep the animated columns untouched.
-  if (columnCount === 1) {
-    return (
-      <div className="reviews-mobile-list" role="region" aria-label="Rider reviews">
-        {reviews.map(review => <ReviewMarqueeCard key={review.id} review={review} />)}
-      </div>
-    )
-  }
 
   return (
     <div className="reviews-marquee" role="region" aria-label="Rider reviews">

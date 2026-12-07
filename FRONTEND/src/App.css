@@ -578,21 +578,28 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
 @media (max-width: 900px) {
   .reviews-marquee__inner { transform: none; }
 }
-/* Phones: a single Marquee column (see ReviewsMarquee in App.jsx) carries
-   every review, comments are shown in full, the edge fades shrink so cards
-   stay readable, and press-and-hold pauses the scroll (the hover pause
-   can't happen on touch). Desktop/tablet rules above are unchanged. */
+/* Phones: the single animated Marquee column carries every review. Cards are
+   deliberately compact (and backdrop blur is removed) so the vertical
+   animation stays smooth on mobile GPUs; press-and-hold pauses the scroll
+   because hover pause cannot happen on touch. Desktop/tablet rules above
+   are unchanged. */
 @media (max-width: 600px) {
-  .reviews-marquee-card { width: min(20rem, 88vw); }
-  .reviews-marquee-card__quote { display: block; -webkit-line-clamp: unset; overflow: visible; }
+  .reviews-marquee { --marquee-gap: .65rem; }
+  .reviews-marquee-card { width: min(13rem, 62vw); padding: 12px; border-radius: 14px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .reviews-marquee-card::before { top: 8px; left: 10px; font-size: 1.25rem; }
+  .reviews-marquee-card__head { gap: 6px; margin-bottom: 6px; }
+  .reviews-marquee-card__av { width: 26px; height: 26px; border-radius: 8px; font-size: 10px; }
+  .reviews-marquee .testi-name { font-size: 10.5px; }
+  .reviews-marquee .testi-ride { font-size: 9px; }
+  .reviews-marquee .rating-stars { gap: 2px; margin: 0 0 6px; }
+  .reviews-marquee .rating-stars svg { width: 12px; height: 12px; }
+  .reviews-marquee-card__quote { display: block; -webkit-line-clamp: unset; overflow: visible; margin-bottom: 8px; font-size: .72rem; line-height: 1.45; }
+  .reviews-marquee-card__meta { gap: 6px; }
+  .reviews-marquee .verified-badge { padding: 1px 5px; font-size: 7.5px; }
+  .reviews-marquee .testi-svc { font-size: 9px; }
   .reviews-marquee__fade--top, .reviews-marquee__fade--bottom { height: 12%; }
   .reviews-marquee__fade--left, .reviews-marquee__fade--right { width: 6%; }
   .reviews-marquee .marquee--pause-on-hover:active .marquee__chunk { animation-play-state: paused; }
-  /* Phone reviews list (rendered instead of the marquee ≤600px): every card
-     is full-width-ish, centered, and stacked in page flow so all comments
-     are reachable by normal page scroll. */
-  .reviews-mobile-list { display: flex; flex-direction: column; align-items: center; gap: 1rem; width: 100%; }
-  .reviews-mobile-list .reviews-marquee-card { width: min(20rem, 88vw); }
 }
 @media (prefers-reduced-motion: reduce) {
   .reviews-marquee { height: auto; max-height: 26rem; overflow: auto; perspective: none; }
@@ -4624,8 +4631,8 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
     scrollbar-width: none;
     --gn-pad: 4px;
     --gn-gap: 2px;
-    --gn-font: 12px;
-    --gn-x: 9px;
+    --gn-font: 11.5px;
+    --gn-x: 7px;
     --gn-y: 7px;
   }
 
@@ -5026,15 +5033,15 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
   background: linear-gradient(90deg, var(--accent-2), transparent 72%);
   opacity: .5;
 }
-.ftr-inner { grid-template-columns: minmax(250px, .85fr) minmax(0, 1.45fr); gap: 56px; }
+.ftr-inner { grid-template-columns: minmax(0, 1fr); gap: 0; }
 .ftr-identity { padding-right: 28px; }
 .ftr-credentials { display: block; padding-bottom: 22px; border-bottom-color: color-mix(in srgb, var(--accent-2) 30%, var(--line)); }
 .ftr-credentials strong { font-size: clamp(1.65rem, 3vw, 2.25rem); }
 .ftr-credentials span { margin-top: 8px; color: var(--accent-2); }
 .ftr-note { max-width: 34ch; margin-top: 18px; line-height: 1.7; }
 .ftr-contact { padding-top: 4px; }
-.ftr-kicker { color: var(--accent-2); }
-.ftr-contact-links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ftr-kicker { color: var(--accent-2); text-align: center; }
+.ftr-contact-links { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .ftr-email {
   min-height: 62px;
   padding: 13px 14px;
@@ -5695,8 +5702,8 @@ body.cursor-effects-enabled::after,
     --gb-top-h: calc(var(--header-h, 76px) + 1.25rem);
     --gb-bottom-h: 3.5rem;
   }
-  .reviews-marquee { height: 22rem; }
-  .testi-section .reviews-marquee__col { height: 22rem; }
+  .reviews-marquee { height: 18rem; }
+  .testi-section .reviews-marquee__col { height: 18rem; }
   .hero { padding: 56px 0 72px; }
   .modal-backdrop { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 }
@@ -5769,4 +5776,183 @@ body.cursor-effects-enabled::after,
 }
 @media (max-width: 400px) {
   .hdr-gooey { --gn-font: 11px; --gn-x: 6px; --gn-gap: 1px; }
+}
+
+/* ── Final mobile fit pass: navbar, hero, footer (desktop untouched) ── */
+/* Navbar ≤560px: use the screen edge-to-edge (24px gutters) and tighten the
+   pill so brand + all nav items + theme switch fit one row at ~360px. */
+@media (max-width: 560px) {
+  .hdr-inner { width: calc(100% - 24px); gap: 8px; }
+  .brand-icon { width: 34px; height: 34px; }
+  .hdr-gooey { --gn-font: 11px; --gn-x: 6px; --gn-y: 6px; --gn-gap: 1px; --gn-pad: 3px; }
+  .hdr-nav-btn { padding: 7px 8px; font-size: 12px; }
+
+  /* Hero ≤560px: web order/styling, sized to fit — headline and card
+     compact, buttons stay in a row. */
+  .hero { padding: 48px 0 68px; }
+  .hero-h1 { font-size: clamp(2.6rem, 11.5vw, 3rem); margin: 22px 0 16px; }
+  .hero-sub { font-size: 15.5px; line-height: 1.6; }
+  .hero-card-top { padding: 16px 18px; }
+  .hero-svc-row { padding: 14px 18px; }
+  .hero-svc-name { font-size: 14.5px; }
+  .hero-svc-price { font-size: 13.5px; }
+}
+
+/* Hero 561–960px: restore the web two-column layout (copy left, Popular
+   services card right) at compact sizes instead of stacking. */
+@media (min-width: 561px) and (max-width: 960px) {
+  .hero { padding: 64px 0 84px; }
+  .hero-inner { grid-template-columns: 1.05fr .95fr; gap: 26px; align-items: center; }
+  .hero-copy { max-width: none; }
+  .hero-h1 { font-size: clamp(2.1rem, 5.2vw, 3rem); margin: 22px 0 16px; }
+  .hero-sub { font-size: 15.5px; line-height: 1.6; }
+  .hero-art { width: auto; margin-inline: 0; padding: 14px; }
+  .hero-card-top { padding: 18px 20px; }
+  .hero-card-title { font-size: 10px; }
+  .hero-card-badge { padding: 5px 9px; font-size: 10px; }
+  .hero-svc-row { padding: 15px 20px; }
+  .hero-actions { margin-top: 26px; gap: 10px; }
+  .hero-actions .hero-cta { min-width: 0; min-height: 52px; font-size: 13.5px; gap: 10px; }
+  .hero-actions .hero-cta-primary { padding: 0 8px 0 16px; }
+  .hero-actions .hero-cta-secondary { padding: 0 16px 0 8px; }
+  .hero-actions .hero-cta .hero-cta-icon { width: 32px; height: 32px; border-radius: 9px; }
+}
+/* Hero 561–720px: the copy column is narrow, so the two actions stack
+   full-width inside it (ticket style) while the card stays beside them. */
+@media (min-width: 561px) and (max-width: 720px) {
+  .hero-actions { flex-direction: column; align-items: stretch; }
+  .hero-actions .hero-cta { width: 100%; }
+  .hero-actions .hero-cta-primary { justify-content: space-between; }
+  .hero-actions .hero-cta-secondary { justify-content: flex-start; }
+}
+
+/* Footer mobile fit: tighter rhythm, credentials scale down, contact cards
+   go two-up on larger phones instead of one tall stack of four. */
+@media (max-width: 720px) {
+  .ftr { padding: 44px 0 20px; }
+  .ftr-inner { gap: 28px; }
+  .ftr-credentials { padding-bottom: 18px; }
+  .ftr-credentials strong { font-size: clamp(1.5rem, 6vw, 2rem); }
+  .ftr-bottom { margin-top: 32px; }
+  .ftr-email { min-height: 56px; padding: 12px 14px; gap: 10px; }
+  .ftr-email-icon { width: 28px; height: 28px; }
+}
+@media (min-width: 481px) and (max-width: 720px) {
+  .ftr-contact-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ftr-email strong { font-size: 13px; }
+}
+
+/* Hero ≤560px: side by side like the web (copy left, Popular services card
+   right), with fluid clamp()/vw sizing so type, buttons, and card rows scale
+   proportionally to the screen instead of stacking. The two web buttons are
+   too wide for a half-width column, so they stack inside the copy column. */
+@media (max-width: 560px) {
+  .hero { padding: 30px 0 48px; }
+  .hero-inner { grid-template-columns: 1.06fr .94fr; gap: 10px 12px; align-items: start; width: calc(100% - 24px); }
+  /* Copy pieces and the card become grid items directly: pill/headline/sub
+     stack in the left column, the card spans those rows on the right, and
+     the actions row drops below both columns so the two buttons can sit
+     beside each other at a readable size. */
+  .hero-copy { display: contents; }
+  .hero-status { grid-column: 1; grid-row: 1; justify-self: start; align-self: start; min-width: 0; padding: 6px 9px; }
+  .hero-h1 { grid-column: 1; grid-row: 2; align-self: start; min-width: 0; text-align: left; font-size: clamp(1.45rem, 6.4vw, 2rem); margin: 14px 0 10px; max-width: none; }
+  .hero-sub { grid-column: 1; grid-row: 3; align-self: start; min-width: 0; text-align: left; font-size: 12px; line-height: 1.5; max-width: none; }
+  .hero-pill-state { font-size: 9.5px; }
+  .hero-actions { grid-column: 1 / -1; grid-row: 4; justify-self: start; width: auto; flex-direction: row; flex-wrap: nowrap; align-items: stretch; gap: 6px; margin-top: 10px; }
+  .hero-motion-toggle { grid-column: 1 / -1; grid-row: 5; justify-self: start; }
+  .hero-actions .hero-cta { flex: 0 1 auto; min-width: 0; width: auto; min-height: 30px; font-size: 10px; gap: 4px; border-radius: 8px; }
+  .hero-actions .hero-cta-primary { justify-content: space-between; padding: 0 4px 0 8px; }
+  .hero-actions .hero-cta-secondary { justify-content: flex-start; padding: 0 8px 0 4px; }
+  .hero-actions .hero-cta .hero-cta-icon { width: 16px; height: 16px; border-radius: 5px; }
+  .hero-actions .hero-cta .hero-cta-icon svg { width: 9px; height: 9px; }
+  .hero-art { grid-column: 2; grid-row: 1 / span 3; align-self: start; min-width: 0; width: auto; margin-inline: 0; padding: 4px; }
+  .hero-card { border-radius: 16px; }
+  .hero-card-top { flex-direction: column; align-items: flex-start; gap: 5px; padding: 9px 11px; }
+  .hero-card-title { font-size: 9px; letter-spacing: .11em; }
+  .hero-card-badge { padding: 3px 7px; font-size: 8.5px; }
+  .hero-svc-row { flex-direction: column; gap: 1px; padding: 8px 11px; }
+  .hero-svc-name { font-size: 11px; line-height: 1.25; }
+  .hero-svc-price { font-size: 11px; }
+  .hero-service-empty { padding: 14px; font-size: 11.5px; }
+}
+@media (max-width: 400px) {
+  .hero-inner { width: calc(100% - 24px); gap: 10px; }
+  .hero-h1 { font-size: clamp(1.35rem, 6.2vw, 1.85rem); }
+  .hero-sub { font-size: 11.5px; }
+  .hero-actions { gap: 5px; }
+  .hero-actions .hero-cta { min-height: 28px; font-size: 9.5px; }
+  .hero-actions .hero-cta-primary { padding: 0 3px 0 7px; }
+  .hero-actions .hero-cta-secondary { padding: 0 7px 0 3px; }
+  .hero-actions .hero-cta .hero-cta-icon { width: 14px; height: 14px; }
+  .hero-actions .hero-cta .hero-cta-icon svg { width: 8px; height: 8px; }
+}
+
+/* ── Mechanic bio + stats, mobile fit (≤640px) ──
+   Bio text steps down a size; the tall stacked highlight rows become a
+   compact two-column grid (2×2 with four stats, one row with two), with
+   values scaled to the column width so nothing overflows or towers. */
+@media (max-width: 640px) {
+  .mech-col { width: calc(100% - 24px); }
+  .mech-bio-grid { gap: 20px; }
+  .mech-bio-grid > * { min-width: 0; }
+  .mech-info { min-width: 0; }
+  .mech-section .mech-bio-text { font-size: 15.5px; line-height: 1.65; margin-bottom: 18px; max-width: none; }
+
+  /* All stats in ONE row: equal slices, values/labels scaled to fit. */
+  .mech-highlights { display: flex; flex-wrap: nowrap; margin-top: 16px; }
+  .mech-highlights > .mech-hl { flex: 1 1 0; min-width: 0; padding: 10px 6px; border-left: 0; border-bottom: 0; border-top: 0; }
+  .mech-highlights > .mech-hl:not(:first-child) { flex: 1 1 0; border-top: 0; }
+  .mech-highlights > .mech-hl:first-child { flex: 1 1 0; padding: 10px 6px; border-bottom: 0; background: transparent; }
+  .mech-highlights > .mech-hl:nth-child(2) { padding-left: 6px; }
+  .mech-highlights > .mech-hl:not(:first-child) { border-left: 1px solid var(--line); }
+  .mech-highlights > .mech-hl > .mech-hl-body > .mech-hl-val { font-size: clamp(11px, 3.9vw, 18px); letter-spacing: -.02em; }
+  .mech-highlights > .mech-hl:first-child > .mech-hl-body > .mech-hl-val { font-size: clamp(11px, 3.9vw, 18px); }
+  .mech-highlights > .mech-hl > .mech-hl-body > .mech-hl-sub { font-size: clamp(8.5px, 2.7vw, 10.5px); line-height: 1.35; margin-top: 4px; }
+  .mech-highlights .mech-hl-link-hint { font-size: 9.5px; line-height: 1.3; margin-top: auto; padding-top: 4px; }
+  /* Numbers aligned with each other: centered in their slice, and every
+     value gets the same two-line height so labels/hints line up too. */
+  .mech-highlights > .mech-hl > .mech-hl-body { align-items: center; text-align: center; justify-content: flex-start; }
+  .mech-highlights > .mech-hl > .mech-hl-body > .mech-hl-val { min-height: 2.1em; }
+}
+@media (max-width: 400px) {
+  .mech-highlights > .mech-hl { padding: 8px 6px; }
+  .mech-highlights > .mech-hl:first-child { padding: 8px 6px; }
+  .mech-highlights > .mech-hl:nth-child(2) { padding-left: 6px; }
+  .mech-highlights > .mech-hl > .mech-hl-body > .mech-hl-val { font-size: clamp(11px, 3.8vw, 16px); }
+  .mech-highlights > .mech-hl:first-child > .mech-hl-body > .mech-hl-val { font-size: clamp(11px, 3.8vw, 16px); }
+  .mech-highlights > .mech-hl > .mech-hl-body > .mech-hl-sub { font-size: 9px; }
+}
+
+/* ── Footer, mobile fit (≤720px; desktop unchanged) ──
+   Wider 24px gutters, compact type/icons/contact cards, and safe-area
+   bottom padding so the footer fits and aligns cleanly on phones. */
+@media (max-width: 720px) {
+  .ftr { padding: 34px 0 calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .ftr-inner { width: calc(100% - 24px); gap: 20px; }
+  .ftr-credentials { padding-bottom: 12px; }
+  .ftr-credentials strong { font-size: clamp(1.2rem, 5vw, 1.6rem); }
+  .ftr-credentials span { font-size: 11.5px; margin-top: 4px; }
+  .ftr-kicker { margin-bottom: 8px; font-size: 10px; text-align: left; }
+  /* Contact cards align as a 2×2 grid on mobile (Gmail/Phone row, socials row). */
+  .ftr-contact-links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ftr-email { min-height: 46px; padding: 8px 9px; gap: 6px; border-radius: 11px; }
+  .ftr-email-icon { width: 20px; height: 20px; border-radius: 6px; }
+  .ftr-email-icon svg { width: 12px; height: 12px; }
+  .ftr-email small { font-size: 9.5px; margin-bottom: 1px; }
+  .ftr-email strong { font-size: clamp(9.5px, 2.8vw, 11px); line-height: 1.3; }
+  .ftr-arrow { font-size: 13px; }
+  .ftr-bottom { width: calc(100% - 24px); margin-top: 22px; padding-top: 11px; font-size: 11px; line-height: 1.5; }
+}
+@media (min-width: 481px) and (max-width: 720px) {
+  .ftr-email strong { font-size: 11.5px; }
+}
+@media (max-width: 400px) {
+  .ftr-email { min-height: 44px; padding: 8px; }
+  .ftr-email strong { font-size: clamp(9.5px, 2.8vw, 10.5px); }
+  .ftr-credentials strong { font-size: 1.15rem; }
+}
+/* Footer redesign (identity block removed): contact cards go two-up on
+   tablet/small laptop widths; mobile keeps the compact 2×2 grid above. */
+@media (max-width: 1000px) {
+  .ftr-contact-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
