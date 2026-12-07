@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { motion } from 'motion/react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -18,6 +19,7 @@ import GooeyNav from './components/GooeyNav'
 import HoverInteraction from './components/HoverInteraction'
 import GlideSelect from './components/GlideSelect'
 import SpotlightCard from './components/SpotlightCard'
+import BorderBeam from './components/BorderBeam'
 import SwipeRow from './components/SwipeRow'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Delete02Icon, PencilEdit02Icon } from '@hugeicons/core-free-icons'
@@ -1784,6 +1786,7 @@ function BookingPage({ user, dark }) {
       </div>
       <main className="page-body col-narrow">
         <div className="stage"><div className="form-card">
+          <BorderBeam size={140} duration={10} colorFrom="var(--accent-2, #7c8bff)" colorTo="var(--accent, #7fffd4)" borderWidth={1.5} />
           <form onSubmit={submit}>
             {bikes.map((bike, index) => {
               const estimate = services.filter(service => bike.serviceIds.includes(String(service.id)))
@@ -2657,6 +2660,8 @@ const toLocalInput = value => {
 }
 
 function Modal({ title, onClose, wide, draggable = false, className = '', children }) {
+  const canDrag = true
+  const canResize = draggable
   // Presentation-layer exit: keep mounted briefly so it can animate out symmetrically.
   const [closing, setClosing] = useState(false)
   const closeTimer = useRef(null)
@@ -2681,7 +2686,9 @@ function Modal({ title, onClose, wide, draggable = false, className = '', childr
   useEffect(() => () => clearTimeout(closeTimer.current), [])
 
   const startDrag = useCallback(event => {
-    if (!draggable || event.button === 2) return
+    if (!canDrag || event.button !== 0) return
+    const target = event.target
+    if (target instanceof Element && target.closest('button, a, input, select, textarea, label, [role="button"], [contenteditable="true"], [data-no-drag], .modal-resize-handle')) return
     event.preventDefault()
     const rect = dialogRef.current?.getBoundingClientRect()
     dragRef.current = {
@@ -2693,7 +2700,7 @@ function Modal({ title, onClose, wide, draggable = false, className = '', childr
       height: rect?.height || 0
     }
     setDragging(true)
-  }, [draggable, dragOffset.x, dragOffset.y])
+  }, [canDrag, dragOffset.x, dragOffset.y])
 
   useEffect(() => {
     if (!dragging) return undefined
@@ -2724,7 +2731,7 @@ function Modal({ title, onClose, wide, draggable = false, className = '', childr
   }, [dragging, requestClose])
 
   const startResize = useCallback(event => {
-    if (!draggable) return
+    if (!canResize) return
     event.preventDefault()
     event.stopPropagation()
     const rect = dialogRef.current?.getBoundingClientRect()
@@ -2732,7 +2739,7 @@ function Modal({ title, onClose, wide, draggable = false, className = '', childr
     resizeRef.current = { startX: event.clientX, startY: event.clientY, width: rect.width, height: rect.height }
     setPanelSize({ width: rect.width, height: rect.height })
     setResizing(true)
-  }, [draggable])
+  }, [canResize])
 
   useEffect(() => {
     if (!resizing) return undefined
@@ -2787,16 +2794,31 @@ function Modal({ title, onClose, wide, draggable = false, className = '', childr
     }
   }, [requestClose])
 
+  const panelMotion = { initial: { scale: 0.9, filter: 'blur(10px)', y: '100%' }, animate: { scale: 1, filter: 'blur(0px)', y: 0 } }
+
   return (
     <div className={'modal-backdrop' + (closing ? ' is-closing' : '')} onMouseDown={event => { if (event.target === event.currentTarget) requestClose() }}>
-      <div ref={dialogRef} tabIndex={-1} style={draggable ? { width: panelSize ? `${panelSize.width}px` : undefined, height: panelSize ? `${panelSize.height}px` : undefined, transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)` } : undefined} className={'modal' + (wide ? ' modal-wide' : '') + (className ? ` ${className}` : '') + ((dragging || resizing) ? ' is-dragging' : '')} role="dialog" aria-modal="true" aria-label={title}>
-        <div className="modal-hd">
-          {draggable && <span className="modal-drag-handle" onPointerDown={startDrag} role="button" tabIndex="0" aria-label="Drag service editor to the right to close"><i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" /></span>}
-          <h3>{title}</h3>
-          <button type="button" className="btn btn-outline btn-sm" onClick={requestClose}>Close</button>
-        </div>
-        {children}
-        {draggable && <span className="modal-resize-handle" onPointerDown={startResize} role="button" tabIndex="0" aria-label="Resize service editor" />}
+      <div style={{ transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)`, width: panelSize ? `${panelSize.width}px` : undefined, maxWidth: '100%' }}>
+        <motion.div
+          ref={dialogRef}
+          tabIndex={-1}
+          style={{ width: panelSize ? `${panelSize.width}px` : undefined, height: panelSize ? `${panelSize.height}px` : undefined, cursor: dragging ? 'grabbing' : undefined }}
+          className={'modal' + (wide ? ' modal-wide' : '') + (className ? ` ${className}` : '') + ((dragging || resizing) ? ' is-dragging' : '')}
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          initial={panelMotion.initial}
+          animate={panelMotion.animate}
+          transition={{ type: 'spring', bounce: 0, duration: 0.4 }}
+          onPointerDown={startDrag}
+        >
+          <div className="modal-hd">
+            <h3>{title}</h3>
+            <button type="button" className="btn btn-outline btn-sm" onClick={requestClose}>Close</button>
+          </div>
+          {children}
+          {canResize && <span className="modal-resize-handle" onPointerDown={startResize} role="button" tabIndex="0" aria-label="Resize service editor" />}
+        </motion.div>
       </div>
     </div>
   )
@@ -3256,6 +3278,14 @@ function AdminPayments() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busyId, setBusyId] = useState(null)
+  const [proofModal, setProofModal] = useState(null)
+
+  function closeProofModal() {
+    setProofModal(current => {
+      if (current?.url) URL.revokeObjectURL(current.url)
+      return null
+    })
+  }
 
   async function load() {
     setLoading(true)
@@ -3298,8 +3328,7 @@ function AdminPayments() {
     try {
       const { data } = await api.get(isGroup ? `/booking-group-payments/${id}/proof` : `/payments/transactions/${id}/proof`, { responseType: 'blob' })
       const url = URL.createObjectURL(data)
-      window.open(url, '_blank', 'noopener,noreferrer')
-      window.setTimeout(() => URL.revokeObjectURL(url), 60000)
+      setProofModal({ url, type: data.type || '', title: isGroup ? 'Group payment proof' : 'Payment proof' })
     } catch (err) { setError(err.response?.data?.error || 'Could not open payment proof.') }
   }
 
@@ -3375,6 +3404,20 @@ function AdminPayments() {
           </tr>
         ))}
       </DataTable>}
+      {proofModal && (
+        <Modal title={proofModal.title} wide className="payment-proof-modal" onClose={closeProofModal}>
+          <div className="payment-proof-viewer">
+            {proofModal.type.includes('pdf') ? (
+              <iframe className="payment-proof-frame" src={proofModal.url} title={proofModal.title} />
+            ) : (
+              <img className="payment-proof-image" src={proofModal.url} alt="Payment proof" />
+            )}
+          </div>
+          <div className="modal-actions">
+            <a className="btn btn-outline btn-sm" href={proofModal.url} target="_blank" rel="noreferrer">Open in new tab</a>
+          </div>
+        </Modal>
+      )}
     </section>
   )
 }
