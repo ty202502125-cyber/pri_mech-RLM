@@ -588,6 +588,11 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
   .reviews-marquee__fade--top, .reviews-marquee__fade--bottom { height: 12%; }
   .reviews-marquee__fade--left, .reviews-marquee__fade--right { width: 6%; }
   .reviews-marquee .marquee--pause-on-hover:active .marquee__chunk { animation-play-state: paused; }
+  /* Phone reviews list (rendered instead of the marquee ≤600px): every card
+     is full-width-ish, centered, and stacked in page flow so all comments
+     are reachable by normal page scroll. */
+  .reviews-mobile-list { display: flex; flex-direction: column; align-items: center; gap: 1rem; width: 100%; }
+  .reviews-mobile-list .reviews-marquee-card { width: min(20rem, 88vw); }
 }
 @media (prefers-reduced-motion: reduce) {
   .reviews-marquee { height: auto; max-height: 26rem; overflow: auto; perspective: none; }
@@ -4597,35 +4602,36 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
 }
 
 @media (max-width: 720px) {
-  :root {
-    --header-h: 104px;
-  }
-
+  /* Single row on mobile, same composition as the web header:
+     brand | gooey nav | actions in one line. The nav pill never wraps;
+     on very narrow phones it scrolls sideways inside its own slot. */
   .hdr-inner {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    grid-template-areas:
-      "brand actions"
-      "nav nav";
+    display: flex;
     align-items: center;
-    gap: 4px 12px;
+    gap: 10px;
     min-height: var(--header-h);
-    padding: 10px 0;
+    padding: 8px 0;
   }
 
-  .brand { grid-area: brand; }
-  .hdr-actions { grid-area: actions; gap: 6px; }
+  .brand { gap: 9px; }
+  .hdr-actions { gap: 6px; }
 
   .hdr-gooey {
-    grid-area: nav;
-    justify-self: start;
+    flex: 1 1 auto;
+    min-width: 0;
     margin-left: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
     --gn-pad: 4px;
     --gn-gap: 2px;
     --gn-font: 12px;
-    --gn-x: 10px;
+    --gn-x: 9px;
     --gn-y: 7px;
   }
+
+  .hdr-gooey::-webkit-scrollbar { display: none; }
+  .hdr-gooey .gooey-nav__stage { max-width: none; width: max-content; }
+  .hdr-gooey .gooey-nav__list { flex-wrap: nowrap; }
 
   .hdr-nav-btn {
     padding: 8px 10px;
@@ -4634,8 +4640,9 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
   }
 
   .hdr-actions .btn {
-    padding: 9px 14px;
+    padding: 9px 12px;
     font-size: 13px;
+    white-space: nowrap;
   }
 
   .brand-icon {
@@ -5708,4 +5715,58 @@ body.cursor-effects-enabled::after,
   .hdr .hdr-nav-btn:active { transform: scale(.96); }
   .hdr .brand { transition: transform .12s ease-out; }
   .hdr .brand:active { transform: scale(.97); }
+}
+
+/* ── Featured bike builds AccordionGallery ── */
+.featured-builds-socials { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 14px; }
+@media (max-width: 520px) {
+  /* The component CSS forces height:auto ≤520px; pin the vertical accordion
+     to a fixed height (340 × 1.6) so flex-grow can expand the active panel,
+     and lower the panel floor so the active panel gets real room. */
+  .accordion-gallery.featured-builds-gallery { height: 34rem !important; }
+  .featured-builds-gallery .ag-panel { min-height: 56px; }
+}
+
+/* ── Services page mobile type (≤720px; desktop sizes unchanged) ── */
+@media (max-width: 720px) {
+  .services-banner { padding: 60px 0 30px; }
+  .services-page .eyebrow { margin-bottom: 14px; font-size: 12px; letter-spacing: .14em; }
+  .services-page .services-h1 { max-width: 10ch; font-size: clamp(2.7rem, 12vw, 3.4rem); line-height: .98; letter-spacing: -.045em; }
+  .services-page .services-lead { max-width: 36ch; margin-top: 14px; font-size: 16px; line-height: 1.6; }
+  /* Stack the pricing header instead of squeezing heading + lead side by side. */
+  .services-page .section-hd { flex-direction: column; align-items: flex-start; gap: 16px; margin-bottom: 34px; }
+  .services-page .section-hd > div { width: 100%; }
+  .services-page .section-h2 { max-width: 12ch; font-size: clamp(2.05rem, 9.5vw, 2.6rem); line-height: 1.02; letter-spacing: -.04em; }
+  .services-page .section-hd .section-lead { width: 100%; max-width: 44ch; margin: 0; font-size: 16px; line-height: 1.65; }
+}
+@media (max-width: 380px) {
+  .services-page .services-h1 { font-size: clamp(2.45rem, 12vw, 3rem); }
+  .services-page .services-lead { font-size: 15.5px; }
+  .services-page .section-h2 { font-size: clamp(1.9rem, 9vw, 2.3rem); }
+  .services-page .section-hd .section-lead { font-size: 15.5px; }
+}
+
+/* ── Web-style single-row navbar + hero on phones (≤560px) ── */
+@media (max-width: 560px) {
+  /* Icon-only brand so brand | nav | actions stay in one row like the web. */
+  .brand-name { display: none; }
+  .brand-icon { width: 36px; height: 36px; }
+  .hdr-inner { gap: 8px; }
+  .hdr-gooey { --gn-font: 11.5px; --gn-x: 7px; }
+  /* Guest "Get started" steps aside on small phones (Sign in stays in the
+     nav); the logged-in Sign out (.hdr-nav-btn) is unaffected. */
+  .hdr-actions .btn { display: none; }
+
+  /* Hero: same web composition — pill, headline, sub, then the two actions
+     in a row (not full-width stacked blocks), service card below. Buttons
+     shrink their icon/padding so the row fits typical phone widths and
+     wraps gracefully on the smallest screens. */
+  .hero-actions { width: auto; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+  .hero-actions .hero-cta { width: auto; flex: 0 1 auto; min-width: 0; min-height: 52px; font-size: 14px; gap: 10px; }
+  .hero-actions .hero-cta-primary { padding: 0 8px 0 16px; }
+  .hero-actions .hero-cta-secondary { padding: 0 16px 0 8px; }
+  .hero-actions .hero-cta .hero-cta-icon { width: 32px; height: 32px; border-radius: 9px; }
+}
+@media (max-width: 400px) {
+  .hdr-gooey { --gn-font: 11px; --gn-x: 6px; --gn-gap: 1px; }
 }

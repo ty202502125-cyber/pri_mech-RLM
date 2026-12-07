@@ -13,6 +13,7 @@ import ShapeWaves from './ShapeWaves'
 import FluxLines from './FluxLines'
 import DepthCarousel from './components/DepthCarousel'
 import Marquee from './components/Marquee'
+import AccordionGallery from './components/AccordionGallery'
 import GradualBlur from './components/GradualBlur'
 import GooeyNav from './components/GooeyNav'
 import HoverInteraction from './components/HoverInteraction'
@@ -188,9 +189,9 @@ function Header({ user, onLogout, dark, onToggleTheme }) {
               checked={dark}
               onChange={() => onToggleTheme()}
               ariaLabel={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-              width={56}
-              height={30}
-              radius={15}
+              width={compactNav ? 44 : 56}
+              height={compactNav ? 24 : 30}
+              radius={compactNav ? 12 : 15}
               trackColor="#23252b"
               trackOnColor="#f5f5f5"
               thumbColor="#a8aebc"
@@ -602,11 +603,9 @@ function CredentialFolder({ label, items, color = '#3d8bff' }) {
 function MechanicSection({ dark }) {
   const [profile, setProfile] = useState(null)
   const [builds, setBuilds] = useState([])
-  const [displayBuilds, setDisplayBuilds] = useState([])
   const [displayCerts, setDisplayCerts] = useState([])
   const [showcasePhotos, setShowcasePhotos] = useState([])
   const [showcaseCount, setShowcaseCount] = useState(0)
-  const [shuffleTick, setShuffleTick] = useState(0)
   const [bookingEnabled, setBookingEnabled] = useState(null)
   const [hlTarget, setHlTarget] = useState(null)
   const hlFlashTimer = useRef(null)
@@ -619,10 +618,29 @@ function MechanicSection({ dark }) {
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
   }, [])
+  // Featured builds gallery goes vertical on phones (≤520px, matching the
+  // AccordionGallery CSS breakpoint); tap/focus expands a panel.
+  const [compactBuilds, setCompactBuilds] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 520px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 520px)')
+    const onChange = event => setCompactBuilds(event.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  // Stable order (no shuffling) so gallery panels don't swap under hover.
+  const galleryItems = builds
+    .filter(build => build.image_url)
+    .map(build => ({
+      image: mediaUrl(build.image_url),
+      label: build.title,
+      nickname: build.owner_name || '',
+      socialUrl: build.social_url || undefined,
+      alt: build.owner_name ? `${build.title} — ${build.owner_name}'s bike` : build.title,
+    }))
   useEffect(() => () => window.clearTimeout(hlFlashTimer.current), [])
   useEffect(() => {
     api.get('/mechanic-profile').then(({ data }) => setProfile(data.profile)).catch(() => setProfile(null))
-    api.get('/builds').then(({ data }) => { setBuilds(data.builds); setDisplayBuilds(data.builds) }).catch(() => {})
+    api.get('/builds').then(({ data }) => { setBuilds(data.builds) }).catch(() => {})
     api.get('/certifications').then(({ data }) => setDisplayCerts(data.certifications)).catch(() => {})
     api.get('/showcase').then(({ data }) => { setShowcasePhotos(data.photos || []); setShowcaseCount(Number(data.completed_count || 0)) }).catch(() => {})
     const checkBookingStatus = () => api.get('/booking-status').then(({ data }) => setBookingEnabled(data.enabled)).catch(() => setBookingEnabled(null))
@@ -630,7 +648,8 @@ function MechanicSection({ dark }) {
     const timer = window.setInterval(checkBookingStatus, 30000)
     return () => window.clearInterval(timer)
   }, [])
-  // Shuffle featured builds & certificates on an interval (configurable).
+  // Shuffle certificates on an interval (configurable). Featured builds keep
+  // a stable order for the accordion gallery (no swapping under hover).
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduced || !ANIMATION_CONFIG.shuffleEnabled) return undefined
@@ -643,9 +662,7 @@ function MechanicSection({ dark }) {
       return next
     }
     const id = window.setInterval(() => {
-      setDisplayBuilds(prev => (prev.length > 1 ? shuffle(prev) : prev))
       setDisplayCerts(prev => (prev.length > 1 ? shuffle(prev) : prev))
-      setShuffleTick(tick => tick + 1)
     }, ANIMATION_CONFIG.shuffleIntervalMs)
     return () => window.clearInterval(id)
   }, [])
@@ -741,7 +758,30 @@ function MechanicSection({ dark }) {
         </div>}
         <section className={'mech-builds' + (hlTarget === 'serviced' && !showcasePhotos.length ? ' is-hl-target' : '')} id='mech-builds' tabIndex={-1}>
           <div className='mech-builds-head'><div><h3 className='mech-block-h'>Featured bike builds</h3><p className='mech-builds-note'>A closer look at bikes prepared, tuned, and finished in the workshop.</p></div><span className='mech-build-count'>{builds.length} {builds.length === 1 ? 'build' : 'builds'}</span></div>
-          <div className='mech-bike-wrap' key={`builds-${shuffleTick}`}>{displayBuilds.map(build => <article className='mech-build-card' key={build.id}><div className='mech-build-image'><PortfolioImage className='mech-bike-img' src={mediaUrl(build.image_url)} alt={build.title} /></div><div className='mech-bike-details'><h4>{build.title}</h4><p>Owner: <strong>{build.owner_name}</strong></p>{build.social_url && <a className='mech-owner-link' href={build.social_url} target='_blank' rel='noreferrer'>View owner socials</a>}</div></article>)}{!displayBuilds.length && <p className='muted'>Featured builds will appear here when the mechanic publishes them.</p>}</div>
+          {galleryItems.length > 0 ? <>
+            <AccordionGallery
+              items={galleryItems}
+              className="featured-builds-gallery"
+              defaultIndex={Math.floor(galleryItems.length / 2)}
+              expandRatio={0.52}
+              trigger="hover"
+              accentColor={dark ? '#9ae6ff' : '#0a6a7d'}
+              overlayColor="#060606"
+              textColor="#ffffff"
+              grayscale
+              showLabels
+              duration={0.6}
+              ease="power3.out"
+              parallax={0.5}
+              tilt={8}
+              stagger={0.06}
+              height={compactBuilds ? 340 : 460}
+              gap={12}
+              radius={18}
+              orientation={compactBuilds ? 'vertical' : 'horizontal'}
+            />
+            {builds.some(build => build.social_url) && <p className='featured-builds-socials muted'>Follow the owners:{builds.filter(build => build.social_url).map(build => <a key={build.id} className='mech-owner-link' href={build.social_url} target='_blank' rel='noreferrer'>{build.owner_name || build.title} ↗</a>)}</p>}
+          </> : <p className='muted'>Featured builds will appear here when the mechanic publishes them.</p>}
         </section>
         {showcasePhotos.length > 0 && <section className={'mech-builds mech-showcase' + (hlTarget === 'serviced' ? ' is-hl-target' : '')} id='mech-showcase' tabIndex={-1}>
           <div className='mech-builds-head'><div><h3 className='mech-block-h'>Serviced bike showcase</h3><p className='mech-builds-note'>Finished bicycles photographed at handover and shared with each rider’s permission.</p></div><span className='mech-build-count'>{showcaseCount} {showcaseCount === 1 ? 'bike serviced' : 'bikes serviced'}</span></div>
@@ -828,6 +868,17 @@ function ReviewsMarquee({ reviews }) {
     if (!column.length && reviews.length) column.push(reviews[index % reviews.length])
   })
   const columnReverse = [false, true, true, false]
+
+  // Phones get a plain stacked list instead of the auto-scrolling marquee:
+  // every review is listed in order with its full comment, so nothing scrolls
+  // past unread. Desktop/tablet keep the animated columns untouched.
+  if (columnCount === 1) {
+    return (
+      <div className="reviews-mobile-list" role="region" aria-label="Rider reviews">
+        {reviews.map(review => <ReviewMarqueeCard key={review.id} review={review} />)}
+      </div>
+    )
+  }
 
   return (
     <div className="reviews-marquee" role="region" aria-label="Rider reviews">
