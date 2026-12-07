@@ -14,7 +14,6 @@ import FluxLines from './FluxLines'
 import DepthCarousel from './components/DepthCarousel'
 import Marquee from './components/Marquee'
 import AccordionGallery from './components/AccordionGallery'
-import GradualBlur from './components/GradualBlur'
 import GooeyNav from './components/GooeyNav'
 import HoverInteraction from './components/HoverInteraction'
 import HeroDropdown from './components/HeroDropdown'
@@ -3615,42 +3614,6 @@ function ScrollManager() {
   return null
 }
 
-/* Site-wide GradualBlur edges (public + admin): progressive blur under the
-   sticky header and at the page bottom, auto-hiding at the scroll ends.
-   zIndex 200 sits above page content but below the header (300) and modals
-   (1000); tint matches the page background in each theme. */
-function SiteGradualBlur({ dark }) {
-  const [reducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const [compact, setCompact] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 600px)').matches)
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 600px)')
-    const onChange = event => setCompact(event.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-  if (reducedMotion) return null
-  const tint = dark ? 'rgba(5, 5, 5, 0.45)' : 'rgba(223, 220, 213, 0.45)'
-  const shared = {
-    strength: compact ? 1.5 : 2,
-    layers: compact ? 5 : 8,
-    curve: 'linear',
-    exponential: true,
-    tint,
-    autoHide: true,
-    target: 'page',
-    opacity: 1,
-    saturation: 1,
-    hoverIntensity: 1,
-    zIndex: 200,
-  }
-  return (
-    <>
-      <GradualBlur {...shared} className="site-gradual-blur site-gradual-blur--top" position="top" height="var(--gb-top-h, calc(var(--header-h, 76px) + 4rem))" />
-      <GradualBlur {...shared} className="site-gradual-blur site-gradual-blur--bottom" position="bottom" height="var(--gb-bottom-h, 6rem)" />
-    </>
-  )
-}
-
 /* ── App shell ────────────────────────────────────────────── */
 function AppShell() {
   const [user, setUser]       = useState(null)
@@ -3706,7 +3669,6 @@ function AppShell() {
       />
       <ScrollProgress />
       <Header user={user} onLogout={logout} dark={dark} onToggleTheme={() => setDark(current => !current)} />
-      <SiteGradualBlur dark={dark} />
       <ScrollManager />
       <RouteStage>
       <Routes>
