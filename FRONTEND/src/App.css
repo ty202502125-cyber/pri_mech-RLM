@@ -5155,6 +5155,31 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
   border-radius: 14px;
   background: color-mix(in srgb, var(--surface-solid) 82%, transparent);
 }
+.monthly-capacity-card {
+  margin: 0 0 24px;
+  padding: 22px;
+  border: 1px solid color-mix(in srgb, var(--accent-2) 28%, var(--line));
+  border-radius: 18px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-2) 8%, var(--surface-solid)), var(--surface-solid));
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .12);
+}
+.monthly-capacity-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.monthly-capacity-heading .eyebrow { margin: 0 0 8px; }
+.monthly-capacity-heading h3 { font-family: var(--serif); font-size: clamp(1.35rem, 2.6vw, 1.8rem); letter-spacing: -.035em; }
+.monthly-capacity-heading p { max-width: 52ch; margin-top: 7px; color: var(--ink-2); font-size: 13px; }
+.monthly-quota-form { display: flex; align-items: flex-end; gap: 10px; min-width: 230px; }
+.monthly-quota-form .field-label { flex: 1; margin: 0; }
+.monthly-quota-form .field-label input { min-height: 40px; margin-top: 5px; }
+.monthly-capacity-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 22px; }
+.monthly-capacity-stats > div { padding: 13px 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--surface) 72%, transparent); }
+.monthly-capacity-stats strong { display: block; font-family: var(--serif); font-size: 1.45rem; letter-spacing: -.04em; }
+.monthly-capacity-stats span { display: block; margin-top: 4px; color: var(--ink-3); font-size: 11px; line-height: 1.35; }
+.monthly-capacity-note { margin-top: 14px; color: var(--ink-3); font-size: 12px; }
+@media (max-width: 720px) {
+  .monthly-capacity-heading { align-items: stretch; flex-direction: column; }
+  .monthly-quota-form { min-width: 0; }
+  .monthly-capacity-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 /* Give the serviced-bike photographs more presence without letting the deck
    escape its section on smaller screens. */
@@ -5334,13 +5359,17 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
   box-shadow: 0 12px 28px rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .16);
 }
 .hero-actions .hero-cta-primary { min-width: 210px; }
-.hero-actions .hero-cta-secondary { min-width: 190px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.hero-actions .hero-cta-secondary { min-width: 210px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.hero-actions .hero-cta-primary,
+.hero-actions .hero-cta-secondary { flex: 0 1 210px; }
 .hero-actions .hero-cta .hero-cta-icon { width: 40px; height: 40px; border-radius: 11px; }
 .hero-actions .hero-cta-primary .hero-cta-icon { box-shadow: 0 4px 12px rgba(0, 0, 0, .16); }
 .hero-actions .hero-cta:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 4px; }
 @media (max-width: 560px) {
   .hero-actions .hero-cta-primary,
   .hero-actions .hero-cta-secondary { min-width: 0; }
+  .hero-actions .hero-cta-primary,
+  .hero-actions .hero-cta-secondary { flex: 1 1 auto; }
   .hero-actions .hero-cta { min-height: 56px; }
 }
 

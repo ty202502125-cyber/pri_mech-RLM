@@ -13,10 +13,26 @@ class ServiceController extends Controller
 {
     public function index(): JsonResponse
     {
+        $selectedServices = DB::table('booking_services as bs')
+            ->join('bookings as b', 'b.id', '=', 'bs.booking_id')
+            ->whereNotIn('b.status', ['rejected', 'cancelled', 'no_show'])
+            ->select('bs.booking_id', 'bs.service_id')
+            ->union(
+                DB::table('bookings')
+                    ->whereNotIn('status', ['rejected', 'cancelled', 'no_show'])
+                    ->selectRaw('id AS booking_id, service_id'),
+            );
+
         $services = DB::table('services')
+            ->leftJoinSub($selectedServices, 'preferences', 'preferences.service_id', '=', 'services.id')
             ->where('is_active', 1)
-            ->orderBy('name')
-            ->get(['id', 'name', 'description', 'image_url', 'starting_price', 'estimated_minutes', 'requires_inspection']);
+            ->selectRaw('services.id, services.name, services.description, services.image_url,
+                services.starting_price, services.estimated_minutes, services.requires_inspection,
+                COUNT(preferences.booking_id) AS preference_count')
+            ->groupBy('services.id', 'services.name', 'services.description', 'services.image_url', 'services.starting_price', 'services.estimated_minutes', 'services.requires_inspection')
+            ->orderByDesc('preference_count')
+            ->orderBy('services.name')
+            ->get();
 
         return response()->json(['services' => $services]);
     }

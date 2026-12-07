@@ -120,6 +120,7 @@ Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(functi
     Route::delete('/announcements/{id}', [AdminController::class, 'deleteAnnouncement'])->whereNumber('id');
     Route::patch('/bookings/{id}', [AdminController::class, 'updateBooking'])->whereNumber('id');
     Route::get('/analytics', [AdminController::class, 'analytics']);
+    Route::put('/monthly-quota', [AdminController::class, 'updateMonthlyQuota']);
     Route::get('/services', [AdminController::class, 'adminServices']);
     Route::get('/announcements', [AdminController::class, 'adminAnnouncements']);
     Route::get('/workshop-location', [AdminController::class, 'workshopLocation']);

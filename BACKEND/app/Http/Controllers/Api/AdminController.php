@@ -335,6 +335,17 @@ class AdminController extends Controller
         return response()->json(['enabled' => $enabled, 'message' => $enabled ? 'Online bookings are open.' : 'Online bookings are paused.']);
     }
 
+    public function updateMonthlyQuota(Request $request): JsonResponse
+    {
+        $data = $request->validate(['quotaHours' => ['required', 'numeric', 'min:0', 'max:744']]);
+        DB::table('app_settings')->updateOrInsert(
+            ['setting_key' => 'monthly_service_quota_hours'],
+            ['setting_value' => (string) $data['quotaHours'], 'updated_at' => now('UTC')],
+        );
+
+        return response()->json(['monthly' => $this->monthlyCapacityAnalytics()]);
+    }
+
     public function adminServices(): JsonResponse
     {
         return response()->json(['services' => DB::table('services')->orderByDesc('is_active')->orderBy('name')->get()]);
@@ -498,6 +509,7 @@ class AdminController extends Controller
             AND COALESCE(ended_at, UTC_TIMESTAMP()) > UTC_DATE()');
         $activeSession = DB::table('work_sessions')->whereNull('ended_at')->orderByDesc('started_at')->first(['id', 'started_at']);
         $bookingEnabled = DB::table('app_settings')->where('setting_key', 'booking_enabled')->value('setting_value') !== 'false';
+        $monthly = $this->monthlyCapacityAnalytics();
 
         return response()->json([
             'totals' => [...(array) $totals, 'working_hours_today' => (float) ($hours->seconds ?? 0) / 3600],
@@ -505,7 +517,46 @@ class AdminController extends Controller
             'popular' => $popular,
             'activeSession' => $activeSession,
             'bookingEnabled' => $bookingEnabled,
+            'monthly' => $monthly,
         ]);
+    }
+
+    private function monthlyCapacityAnalytics(): array
+    {
+        $timezone = env('WORKSHOP_TIME_ZONE', 'Asia/Manila');
+        $now = CarbonImmutable::now($timezone);
+        $start = $now->startOfMonth();
+        $end = $now->endOfMonth();
+        $schedules = DB::table('availability_schedules')->get()->keyBy('day_of_week');
+        $availableMinutes = 0;
+        for ($day = $start; $day->lessThanOrEqualTo($end); $day = $day->addDay()) {
+            $schedule = $schedules->get($day->dayOfWeek);
+            if ($schedule && (bool) $schedule->is_working_day) {
+                $availableMinutes += (int) ($schedule->daily_capacity_minutes ?: 0);
+            }
+        }
+
+        $booked = DB::selectOne("SELECT COALESCE(SUM(COALESCE(NULLIF((SELECT SUM(bs.duration_snapshot)
+            FROM booking_services bs WHERE bs.booking_id = b.id), 0), s.estimated_minutes)), 0) AS minutes
+            FROM bookings b JOIN services s ON s.id = b.service_id
+            WHERE b.scheduled_at >= ? AND b.scheduled_at < ?
+            AND b.status IN ('awaiting_payment', 'payment_submitted', 'confirmed', 'in_progress', 'completed')", [
+                $start->utc()->toDateTimeString(), $end->addSecond()->utc()->toDateTimeString(),
+            ]);
+        $availableHours = round($availableMinutes / 60, 2);
+        $bookedHours = round(((float) ($booked->minutes ?? 0)) / 60, 2);
+        $storedQuota = DB::table('app_settings')->where('setting_key', 'monthly_service_quota_hours')->value('setting_value');
+        $quotaHours = $storedQuota !== null ? round((float) $storedQuota, 2) : $availableHours;
+
+        return [
+            'month' => $start->format('Y-m'),
+            'quota_hours' => $quotaHours,
+            'quota_custom' => $storedQuota !== null,
+            'available_hours' => $availableHours,
+            'booked_hours' => $bookedHours,
+            'remaining_hours' => max(0, round($quotaHours - $bookedHours, 2)),
+            'utilization_percent' => $quotaHours > 0 ? min(100, round(($bookedHours / $quotaHours) * 100, 1)) : 0,
+        ];
     }
 
     private function audit(int $actorId, string $action, string $entityType, string $entityId, ?array $details = null): void

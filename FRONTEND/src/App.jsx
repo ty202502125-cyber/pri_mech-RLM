@@ -21,6 +21,7 @@ import { Delete02Icon, PencilEdit02Icon } from '@hugeicons/core-free-icons'
 import SquishSwitch from './components/SquishSwitch'
 import Folder from './components/Folder'
 import ProfileCard from './components/ProfileCard'
+import WorkshopAnalytics, { RollingNumber, formatHours } from './components/WorkshopAnalytics'
 import CardSwap from './components/CardSwap'
 import FoldText from './components/FoldText'
 import DotField from './components/DotField'
@@ -353,7 +354,9 @@ function HeroServicePreview() {
   if (error) return <p className="hero-service-empty">{error}</p>
   if (loading) return <p className="hero-service-empty">Loading services…</p>
   if (!services.length) return <p className="hero-service-empty">Explore workshop services for current options and pricing.</p>
-  return services.slice(0, 4).map(service => (
+  const popular = services.filter(service => Number(service.preference_count || 0) > 0)
+  const visibleServices = (popular.length ? popular : services).slice(0, 4)
+  return visibleServices.map(service => (
     <div className="hero-svc-row" key={service.id}>
       <span className="hero-svc-name">{service.name}</span>
       <span className="hero-svc-price">From {money(service.starting_price)}</span>
@@ -898,7 +901,8 @@ function Testimonials() {
   )
 }
 
-function Home({ dark }) {
+function Home({ dark, user }) {
+  const navigate = useNavigate()
   const [bookingEnabled, setBookingEnabled] = useState(null)
   const [motionOverride, setMotionOverride] = useState(() => {
     try { return localStorage.getItem('sw-background-motion') === 'enabled' } catch { return false }
@@ -1136,7 +1140,7 @@ function Home({ dark }) {
                       <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
                     </svg>
                   </span>
-                  <span className="hero-cta-label">See what we do</span>
+                  <span className="hero-cta-label">Explore services</span>
                 </Link>
               </div>
               {systemPrefersReducedMotion && <button
@@ -1188,7 +1192,8 @@ function Home({ dark }) {
                 showFooter
                 backButtonText="Back"
                 nextButtonText="Next step"
-                completeButtonText="Start again"
+                completeButtonText="Get started"
+                onFinalStepCompleted={() => navigate(user ? '/book' : '/register')}
                 theme={dark ? 'dark' : 'light'}
                 accentColor={dark ? '#9ae6ff' : '#0a6a7d'}
               >
@@ -3267,6 +3272,8 @@ function AdminPayments() {
 
 function AdminAvailability() {
   const [schedules, setSchedules] = useState([])
+  const [monthly, setMonthly] = useState(null)
+  const [quotaHours, setQuotaHours] = useState('')
   const [loading, setLoading] = useState(true)
   const [breakEnabledByDay, setBreakEnabledByDay] = useState({})
   const [address, setAddress] = useState('')
@@ -3281,7 +3288,10 @@ function AdminAvailability() {
         api.get('/availability/schedules'),
         api.get('/admin/workshop-location'),
       ])
+      const { data: analyticsData } = await api.get('/admin/analytics')
       setSchedules(scheduleData.schedules)
+      setMonthly(analyticsData.monthly || null)
+      setQuotaHours(String(analyticsData.monthly?.quota_hours ?? ''))
       setBreakEnabledByDay(Object.fromEntries(scheduleData.schedules.map(schedule => [
         schedule.day_of_week,
         Boolean(schedule.break_starts_at && schedule.break_ends_at),
@@ -3323,11 +3333,26 @@ function AdminAvailability() {
     } catch (err) { setError(err.response?.data?.error || 'Could not save the workshop address.') }
     finally { setBusy(false) }
   }
+  async function saveQuota(event) {
+    event.preventDefault(); setBusy(true); setError(''); setNotice('')
+    try {
+      const { data } = await api.put('/admin/monthly-quota', { quotaHours: quotaHours })
+      setMonthly(data.monthly || null)
+      setQuotaHours(String(data.monthly?.quota_hours ?? quotaHours))
+      setNotice('Monthly service quota saved.')
+    } catch (err) { setError(err.response?.data?.error || 'Could not save the monthly quota.') }
+    finally { setBusy(false) }
+  }
   const time = value => String(value || '').slice(0, 5)
 
   return (
     <section className="admin-availability-panel">
       <div className="table-bar"><div><h2>Availability and capacity</h2><p>Repair capacity and drop-off limits are enforced separately. Time zone: Asia/Manila.</p></div></div>
+      {!loading && monthly && <section className="monthly-capacity-card" aria-labelledby="monthly-capacity-title">
+        <div className="monthly-capacity-heading"><div><span className="eyebrow">{monthly.month}</span><h3 id="monthly-capacity-title">Monthly service capacity</h3><p>Compare the hours available from your working schedule with booked repair time.</p></div><form className="monthly-quota-form" onSubmit={saveQuota}><label className="field-label">Quota hours<input type="number" min="0" max="744" step="0.5" value={quotaHours} onChange={event => setQuotaHours(event.target.value)} required /></label><button className="btn btn-primary btn-sm" disabled={busy}>Save quota</button></form></div>
+        <div className="monthly-capacity-stats"><div><strong><RollingNumber value={monthly.available_hours} format={formatHours} /></strong><span>Available from schedule</span></div><div><strong><RollingNumber value={monthly.booked_hours} format={formatHours} /></strong><span>Booked service time</span></div><div><strong><RollingNumber value={monthly.remaining_hours} format={formatHours} /></strong><span>Remaining quota</span></div><div><strong><RollingNumber value={monthly.utilization_percent} format={value => `${Number(value.toFixed(1))}%`} /></strong><span>Quota used</span></div></div>
+        <p className="monthly-capacity-note">{monthly.quota_custom ? 'Using your custom monthly quota.' : 'Quota follows the total repair capacity in your working schedule until you set a custom limit.'}</p>
+      </section>}
       {error && <div className="msg msg-error" role="alert">{error}</div>}
       {notice && <div className="msg msg-success" role="status">{notice}</div>}
       {loading ? <p className="muted admin-loading" role="status">Loading availability settings…</p> : <div className="availability-day-list" aria-label="Weekly workshop hours">
@@ -3519,7 +3544,7 @@ function AdminMechanicProfile() {
 }
 function AdminPage({ user, dark }) {
   const [tab, setTab] = useState('bookings')
-  const tabs = [['bookings', 'Bookings'], ['payments', 'Payments'], ['availability', 'Availability'], ['services', 'Services'], ['builds', 'Builds'], ['certifications', 'Certifications'], ['profile', 'Mechanic profile']]
+  const tabs = [['bookings', 'Bookings'], ['payments', 'Payments'], ['analytics', 'Analytics'], ['availability', 'Availability'], ['services', 'Services'], ['builds', 'Builds'], ['certifications', 'Certifications'], ['profile', 'Mechanic profile']]
   // Same gooey pill animation as the navbar (GooeyNav), driving the workshop tabs.
   const activeTabIndex = tabs.findIndex(([id]) => id === tab)
   return (
@@ -3553,6 +3578,7 @@ function AdminPage({ user, dark }) {
         </div>
         {tab === 'bookings' ? <AdminBookings />
           : tab === 'payments' ? <AdminPayments />
+            : tab === 'analytics' ? <WorkshopAnalytics />
             : tab === 'availability' ? <AdminAvailability />
               : tab === 'profile' ? <AdminMechanicProfile />
                 : <AdminCatalog section={tab} />}
@@ -3630,7 +3656,7 @@ function AppShell() {
       <ScrollManager />
       <RouteStage>
       <Routes>
-        <Route path="/"         element={<Home dark={dark} />} />
+        <Route path="/"         element={<Home dark={dark} user={user} />} />
         <Route path="/services" element={<ServicesPage dark={dark} />} />
         <Route path="/login"    element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/account'} /> : <AuthPage mode="login"    onSignedIn={setUser} />} />
         <Route path="/register" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/account'} /> : <AuthPage mode="register" onSignedIn={setUser} />} />
