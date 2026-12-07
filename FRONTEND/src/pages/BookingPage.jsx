@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { gsap } from 'gsap'
 import api from '../services/api'
 import { Footer } from '../components/SiteChrome'
+import GlideSelect from '../components/GlideSelect'
 import { money } from '../utils/formatters'
 
 export default function BookingPage({ user }) {
@@ -95,16 +96,29 @@ export default function BookingPage({ user }) {
           <form onSubmit={submit}>
             <div className="field-row">
               <div className="field">
-                <label className="field-label" htmlFor="bicycleId">Use a bicycle from your account <span className="field-opt">Optional</span></label>
-                <select id="bicycleId" name="bicycleId" value={savedBicycleId} onChange={e => {
-                  const value = e.target.value
-                  setSavedBicycleId(value)
-                  const selected = bicycles.find(bike => String(bike.id) === value)
-                  setBikeDetails(selected ? { bicycleType: selected.category, brand: selected.brand || '', model: selected.model || '' } : { bicycleType: '', brand: '', model: '' })
-                }}>
-                  <option value="">Enter bicycle details below</option>
-                  {bicycles.map(bicycle => <option key={bicycle.id} value={bicycle.id}>{[bicycle.brand, bicycle.model].filter(Boolean).join(' ') || bicycle.category}</option>)}
-                </select>
+                <label className="field-label">Use a bicycle from your account <span className="field-opt">Optional</span>
+                  <input type="hidden" name="bicycleId" value={savedBicycleId} />
+                  <GlideSelect
+                    ariaLabel="Use a bicycle from your account"
+                    value={savedBicycleId}
+                    onChange={(value) => {
+                      setSavedBicycleId(value)
+                      const selected = bicycles.find(bike => String(bike.id) === value)
+                      setBikeDetails(selected ? { bicycleType: selected.category, brand: selected.brand || '', model: selected.model || '' } : { bicycleType: '', brand: '', model: '' })
+                    }}
+                    options={[
+                      { value: '', label: 'Enter bicycle details below' },
+                      ...bicycles.map(bicycle => ({ value: String(bicycle.id), label: [bicycle.brand, bicycle.model].filter(Boolean).join(' ') || bicycle.category })),
+                    ]}
+                    menuWidth={320}
+                    surfaceColor="var(--surface-solid, #1a1a1a)"
+                    highlightColor="color-mix(in srgb, var(--ink) 10%, transparent)"
+                    textColor="var(--ink)"
+                    accentColor="var(--ink)"
+                    showTags={false}
+                    className="glide-select--field"
+                  />
+                </label>
               </div>
               <div className="field">
                 <label className="field-label" htmlFor="serviceId">Services <span className="field-opt">Choose up to ten</span></label>

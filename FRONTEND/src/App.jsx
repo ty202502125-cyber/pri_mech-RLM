@@ -16,7 +16,8 @@ import Marquee from './components/Marquee'
 import AccordionGallery from './components/AccordionGallery'
 import GooeyNav from './components/GooeyNav'
 import HoverInteraction from './components/HoverInteraction'
-import HeroDropdown from './components/HeroDropdown'
+import GlideSelect from './components/GlideSelect'
+import SpotlightCard from './components/SpotlightCard'
 import SwipeRow from './components/SwipeRow'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Delete02Icon, PencilEdit02Icon } from '@hugeicons/core-free-icons'
@@ -1734,6 +1735,7 @@ function BookingPage({ user, dark }) {
     let createdGroupRef = ''
     try {
       for (const bike of bikes) {
+        if (!bike.bicycleType) throw new Error('Choose a bicycle type for every bicycle.')
         if (!bike.serviceIds.length) throw new Error('Choose at least one service for every bicycle.')
         if (!bike.preferredAt) throw new Error('Choose an available drop-off time for every bicycle.')
         if (bike.photos.length > 3) throw new Error('Choose no more than three photos for each bicycle.')
@@ -1793,19 +1795,48 @@ function BookingPage({ user, dark }) {
                   {bikes.length > 1 && <button className="btn btn-danger btn-sm" type="button" onClick={() => setBikes(current => current.filter(item => item.key !== bike.key))}>Remove</button>}
                 </div>
                 <div className="field">
-                  <label className="field-label" htmlFor={`saved-bike-${bike.key}`}>Choose a saved bicycle <span className="field-opt">Optional</span></label>
-                  <select id={`saved-bike-${bike.key}`} value={bike.bicycleId} onChange={event => {
-                    const selected = bicycles.find(item => String(item.id) === event.target.value)
-                    updateBike(bike.key, selected
-                      ? { bicycleId: String(selected.id), bicycleType: selected.category, brand: selected.brand || '', model: selected.model || '' }
-                      : { bicycleId: '', bicycleType: '', brand: '', model: '' })
-                  }}>
-                    <option value="">Enter bicycle details</option>
-                    {bicycles.map(item => <option value={item.id} key={item.id}>{[item.category, item.brand, item.model].filter(Boolean).join(' · ')}</option>)}
-                  </select>
+                  <label className="field-label">Choose a saved bicycle <span className="field-opt">Optional</span>
+                    <GlideSelect
+                      ariaLabel="Choose a saved bicycle"
+                      value={bike.bicycleId}
+                      onChange={(v) => {
+                        const selected = bicycles.find(item => String(item.id) === v)
+                        updateBike(bike.key, selected
+                          ? { bicycleId: String(selected.id), bicycleType: selected.category, brand: selected.brand || '', model: selected.model || '' }
+                          : { bicycleId: '', bicycleType: '', brand: '', model: '' })
+                      }}
+                      options={[
+                        { value: '', label: 'Enter bicycle details' },
+                        ...bicycles.map(item => ({ value: String(item.id), label: [item.category, item.brand, item.model].filter(Boolean).join(' · ') })),
+                      ]}
+                      menuWidth={320}
+                      surfaceColor="var(--surface-solid, #1a1a1a)"
+                      highlightColor="color-mix(in srgb, var(--ink) 10%, transparent)"
+                      textColor="var(--ink)"
+                      accentColor="var(--ink)"
+                      showTags={false}
+                      className="glide-select--field"
+                    />
+                  </label>
                 </div>
                 <div className="field-row">
-                  <div className="field"><label className="field-label">Bicycle type<select value={bike.bicycleType} onChange={event => updateBike(bike.key, { bicycleType: event.target.value })} required disabled={Boolean(registeredBike)}><option value="" disabled>Choose a category</option>{BIKE_CATEGORIES.map(category => <option value={category} key={category}>{category}</option>)}</select></label></div>
+                  <div className="field"><label className="field-label">Bicycle type
+                    <GlideSelect
+                      ariaLabel="Bicycle type"
+                      value={bike.bicycleType}
+                      onChange={(v) => updateBike(bike.key, { bicycleType: v })}
+                      options={BIKE_CATEGORIES.map(category => ({ value: category, label: category }))}
+                      placeholder="Choose a category"
+                      disabled={Boolean(registeredBike)}
+                      menuWidth={240}
+                      surfaceColor="var(--surface-solid, #1a1a1a)"
+                      highlightColor="color-mix(in srgb, var(--ink) 10%, transparent)"
+                      textColor="var(--ink)"
+                      accentColor="var(--ink)"
+                      showTags={false}
+                      className="glide-select--field"
+                    />
+                  </label></div>
                   <div className="field"><label className="field-label">Brand<input value={bike.brand} onChange={event => updateBike(bike.key, { brand: event.target.value })} maxLength={100} disabled={Boolean(registeredBike)} /></label></div>
                   <div className="field"><label className="field-label">Model<input value={bike.model} onChange={event => updateBike(bike.key, { model: event.target.value })} maxLength={100} disabled={Boolean(registeredBike)} /></label></div>
                 </div>
@@ -1814,11 +1845,11 @@ function BookingPage({ user, dark }) {
                   <div className="service-choice-grid">
                     {services.map(service => {
                       const selected = bike.serviceIds.includes(String(service.id))
-                      return <label className={"service-choice " + (selected ? "is-selected" : "")} key={service.id}>
+                      return <SpotlightCard as="label" className={"service-choice " + (selected ? "is-selected" : "")} key={service.id} spotlightColor={selected ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.12)'}>
                         <input type="checkbox" checked={selected} onChange={event => updateBike(bike.key, { serviceIds: event.target.checked ? [...bike.serviceIds, String(service.id)] : bike.serviceIds.filter(id => id !== String(service.id)) })} />
                         <span className="service-choice-copy"><strong>{service.name}</strong><small>{service.description}</small></span>
                         <span className="service-choice-price">From {money(service.starting_price)}</span>
-                      </label>
+                      </SpotlightCard>
                     })}
                   </div>
                   {estimate > 0 && <p className="service-selection-total">Starting estimate: <strong>{money(estimate)}</strong></p>}
@@ -1831,8 +1862,14 @@ function BookingPage({ user, dark }) {
             <button className="btn btn-outline btn-sm booking-add-bike" type="button" onClick={() => setBikes(current => [...current, newBookingBike()])} disabled={bikes.length >= 10}>Add another bicycle</button>
             <section className="field service-picker" aria-labelledby="payment-choice-heading">
               <h2 id="payment-choice-heading" className="field-label">How would you like to pay?</h2>
-              <label className="service-choice"><input type="radio" name="paymentChoice" value="together" checked={paymentChoice === 'together'} onChange={() => setPaymentChoice('together')} /><span className="service-choice-copy"><strong>Pay for all bicycles together</strong><small>One payment submission is available once every bicycle is approved.</small></span></label>
-              <label className="service-choice"><input type="radio" name="paymentChoice" value="separate" checked={paymentChoice === 'separate'} onChange={() => setPaymentChoice('separate')} /><span className="service-choice-copy"><strong>Pay separately</strong><small>Submit a payment for each bicycle independently.</small></span></label>
+              <SpotlightCard as="label" className={"service-choice " + (paymentChoice === 'together' ? 'is-selected' : '')} spotlightColor={paymentChoice === 'together' ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.12)'}>
+                <input type="radio" name="paymentChoice" value="together" checked={paymentChoice === 'together'} onChange={() => setPaymentChoice('together')} />
+                <span className="service-choice-copy"><strong>Pay for all bicycles together</strong><small>One payment submission is available once every bicycle is approved.</small></span>
+              </SpotlightCard>
+              <SpotlightCard as="label" className={"service-choice " + (paymentChoice === 'separate' ? 'is-selected' : '')} spotlightColor={paymentChoice === 'separate' ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.12)'}>
+                <input type="radio" name="paymentChoice" value="separate" checked={paymentChoice === 'separate'} onChange={() => setPaymentChoice('separate')} />
+                <span className="service-choice-copy"><strong>Pay separately</strong><small>Submit a payment for each bicycle independently.</small></span>
+              </SpotlightCard>
             </section>
             {error   && <div className="msg msg-error"   role="alert">{error}</div>}
             {success && (
@@ -1912,15 +1949,21 @@ function BookingTimePicker({ bike, updateBike }) {
       </label>
       <label className="field-label">
         Available time
-        <select
+        <GlideSelect
+          ariaLabel="Available time"
           value={bike.preferredAt}
-          required
+          onChange={(v) => updateBike(bike.key, { preferredAt: v })}
+          options={slots.map(slot => ({ value: slot.startsAt, label: workshopTimeLabel(slot.startsAt) }))}
+          placeholder={loading ? 'Checking availability…' : serviceIds ? 'Choose an available time' : 'Choose services first'}
           disabled={loading || !serviceIds || !slots.length}
-          onChange={event => updateBike(bike.key, { preferredAt: event.target.value })}
-        >
-          <option value="">{loading ? 'Checking availability…' : serviceIds ? 'Choose an available time' : 'Choose services first'}</option>
-          {slots.map(slot => <option key={slot.startsAt} value={slot.startsAt}>{workshopTimeLabel(slot.startsAt)}</option>)}
-        </select>
+          menuWidth={260}
+          surfaceColor="var(--surface-solid, #1a1a1a)"
+          highlightColor="color-mix(in srgb, var(--ink) 10%, transparent)"
+          textColor="var(--ink)"
+          accentColor="var(--ink)"
+          showTags={false}
+          className="glide-select--field"
+        />
       </label>
     </div>
     <span className="field-hint" aria-live="polite">
@@ -2382,6 +2425,7 @@ function GroupBookingPayment({ bookings, paymentRecords, onUpdated }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [method, setMethod] = useState('gcash')
   const groupId = bookings[0].booking_group_id
   const groupStatus = bookings[0].group_payment_status
   const amountDue = bookings.reduce((total, booking) => {
@@ -2431,7 +2475,22 @@ function GroupBookingPayment({ bookings, paymentRecords, onUpdated }) {
     {canSubmit && <form className="workspace-form" onSubmit={submitPayment}>
       <div className="field-row">
         <label className="field-label">Amount due (PHP)<input name="amount" type="number" min="0.01" step="0.01" required defaultValue={amountDue.toFixed(2)} /></label>
-        <label className="field-label">Method<select name="method" required><option value="gcash">E-wallet</option><option value="bank_transfer">Bank transfer</option></select></label>
+        <label className="field-label">Method
+          <input type="hidden" name="method" value={method} />
+          <GlideSelect
+            ariaLabel="Payment method"
+            value={method}
+            onChange={(v) => setMethod(v)}
+            options={[{ value: 'gcash', label: 'E-wallet' }, { value: 'bank_transfer', label: 'Bank transfer' }]}
+            menuWidth={180}
+            surfaceColor="var(--surface-solid, #1a1a1a)"
+            highlightColor="color-mix(in srgb, var(--ink) 10%, transparent)"
+            textColor="var(--ink)"
+            accentColor="var(--ink)"
+            showTags={false}
+            className="glide-select--field"
+          />
+        </label>
       </div>
       <label className="field-label">Transaction reference<input name="transactionRef" minLength={3} maxLength={160} required /></label>
       <label className="field-label">Receipt (JPEG, PNG or PDF)<input name="proof" type="file" accept="image/jpeg,image/png,application/pdf" required /></label>
@@ -2492,6 +2551,7 @@ function BookingPayment({ booking, payment, onUpdated }) {
   const [notice, setNotice] = useState('')
   const [address, setAddress] = useState('')
   const [addressBusy, setAddressBusy] = useState(false)
+  const [method, setMethod] = useState('gcash')
 
   async function submitPayment(event) {
     event.preventDefault()
@@ -2550,7 +2610,22 @@ function BookingPayment({ booking, payment, onUpdated }) {
           <form className="workspace-form" onSubmit={submitPayment}>
             <div className="field-row">
               <label className="field-label">Amount due (PHP)<input name="amount" type="number" min="0.01" step="0.01" max={amountDue || undefined} required defaultValue={amountDue || ''} /></label>
-              <label className="field-label">Method<select name="method" required><option value="gcash">E-wallet</option><option value="bank_transfer">Bank transfer</option></select></label>
+              <label className="field-label">Method
+                <input type="hidden" name="method" value={method} />
+                <GlideSelect
+                  ariaLabel="Payment method"
+                  value={method}
+                  onChange={(v) => setMethod(v)}
+                  options={[{ value: 'gcash', label: 'E-wallet' }, { value: 'bank_transfer', label: 'Bank transfer' }]}
+                  menuWidth={180}
+                  surfaceColor="var(--surface-solid, #1a1a1a)"
+                  highlightColor="color-mix(in srgb, var(--ink) 10%, transparent)"
+                  textColor="var(--ink)"
+                  accentColor="var(--ink)"
+                  showTags={false}
+                  className="glide-select--field"
+                />
+              </label>
             </div>
             <label className="field-label">Transaction reference<input name="transactionRef" minLength={3} maxLength={160} required /></label>
             <label className="field-label">Receipt (JPEG, PNG or PDF)<input name="proof" type="file" accept="image/jpeg,image/png,application/pdf" required /></label>
@@ -2779,10 +2854,20 @@ function DurationField({ label: fieldLabel, name, defaultMinutes, minMinutes = 1
         </label>
         <label className="field-label">
           Unit
-          <select name={`${name}Unit`} value={unit} onChange={event => changeUnit(event.target.value)}>
-            <option value="minutes">Minutes</option>
-            <option value="hours">Hours</option>
-          </select>
+          <input type="hidden" name={`${name}Unit`} value={unit} />
+          <GlideSelect
+            ariaLabel="Unit"
+            value={unit}
+            onChange={(v) => changeUnit(v)}
+            options={[{ value: 'minutes', label: 'Minutes' }, { value: 'hours', label: 'Hours' }]}
+            menuWidth={140}
+            surfaceColor="var(--surface-solid, #1a1a1a)"
+            highlightColor="color-mix(in srgb, var(--ink) 10%, transparent)"
+            textColor="var(--ink)"
+            accentColor="var(--ink)"
+            showTags={false}
+            className="glide-select--field"
+          />
         </label>
       </div>
     </div>
@@ -3112,15 +3197,20 @@ function AdminBookings() {
         <div className="table-bar-actions">
           <div className="admin-status-filter">
             <span>Filter by status</span>
-            <HeroDropdown
+            <GlideSelect
               ariaLabel="Filter by status"
-              header="Booking status"
               value={filter}
-              onChange={setFilter}
+              onChange={(v) => setFilter(v)}
               options={[
                 { value: 'all', label: 'All statuses' },
                 ...BOOKING_STATUSES.map(status => ({ value: status, label: label(status) })),
               ]}
+              menuWidth={220}
+              surfaceColor="var(--surface-solid, #1a1a1a)"
+              highlightColor="color-mix(in srgb, var(--ink) 10%, transparent)"
+              textColor="var(--ink)"
+              accentColor="var(--ink)"
+              showTags={false}
             />
           </div>
           <span className="count-chip">{shown.length} shown</span>
@@ -3244,16 +3334,21 @@ function AdminPayments() {
         <div className="table-bar-actions">
           <div className="admin-filter-label">
             <span>Status</span>
-            <HeroDropdown
+            <GlideSelect
               className="admin-payments-status-dropdown"
               ariaLabel="Filter payments by status"
-              header="Payment status"
               value={filter}
-              onChange={setFilter}
+              onChange={(v) => setFilter(v)}
               options={[
                 { value: 'all', label: 'All statuses' },
                 ...['pending', 'submitted', 'verified', 'rejected'].map(status => ({ value: status, label: label(status) })),
               ]}
+              menuWidth={200}
+              surfaceColor="var(--surface-solid, #1a1a1a)"
+              highlightColor="color-mix(in srgb, var(--ink) 10%, transparent)"
+              textColor="var(--ink)"
+              accentColor="var(--ink)"
+              showTags={false}
             />
           </div>
           <span className="count-chip">{shownTransactions.length} shown</span>

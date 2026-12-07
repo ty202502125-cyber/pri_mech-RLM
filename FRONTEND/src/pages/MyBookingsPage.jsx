@@ -4,7 +4,30 @@ import { gsap } from 'gsap'
 import api from '../services/api'
 import { Footer } from '../components/SiteChrome'
 import CompletionPhoto from '../components/CompletionPhoto'
+import GlideSelect from '../components/GlideSelect'
 import { dt, money } from '../utils/formatters'
+
+function PaymentMethodField() {
+  const [method, setMethod] = useState('gcash')
+  return (
+    <label className="field-label">Method
+      <input type="hidden" name="method" value={method} />
+      <GlideSelect
+        ariaLabel="Payment method"
+        value={method}
+        onChange={(v) => setMethod(v)}
+        options={[{ value: 'gcash', label: 'GCash' }, { value: 'bank_transfer', label: 'Bank transfer' }]}
+        menuWidth={180}
+        surfaceColor="var(--surface-solid, #1a1a1a)"
+        highlightColor="color-mix(in srgb, var(--ink) 10%, transparent)"
+        textColor="var(--ink)"
+        accentColor="var(--ink)"
+        showTags={false}
+        className="glide-select--field"
+      />
+    </label>
+  )
+}
 
 export default function MyBookingsPage({ user }) {
   const [bookings, setBookings] = useState([])
@@ -174,7 +197,26 @@ export default function MyBookingsPage({ user }) {
               <div className="field"><label className="field-label" htmlFor="bike-model">Model</label><input id="bike-model" maxLength={100} value={bikeForm.model} onChange={e => setBikeForm({ ...bikeForm, model: e.target.value })} /></div>
             </div>
             <div className="field-row">
-              <div className="field"><label className="field-label" htmlFor="bike-category">Category</label><select id="bike-category" value={bikeForm.category} onChange={e => setBikeForm({ ...bikeForm, category: e.target.value })}><option>Road bike</option><option>Mountain bike</option><option>Gravel bike</option><option>City / commuter bike</option></select></div>
+              <div className="field"><label className="field-label">Category
+                <GlideSelect
+                  ariaLabel="Category"
+                  value={bikeForm.category}
+                  onChange={(v) => setBikeForm({ ...bikeForm, category: v })}
+                  options={[
+                    { value: 'Road bike', label: 'Road bike' },
+                    { value: 'Mountain bike', label: 'Mountain bike' },
+                    { value: 'Gravel bike', label: 'Gravel bike' },
+                    { value: 'City / commuter bike', label: 'City / commuter bike' },
+                  ]}
+                  menuWidth={220}
+                  surfaceColor="var(--surface-solid, #1a1a1a)"
+                  highlightColor="color-mix(in srgb, var(--ink) 10%, transparent)"
+                  textColor="var(--ink)"
+                  accentColor="var(--ink)"
+                  showTags={false}
+                  className="glide-select--field"
+                />
+              </label></div>
               <div className="field"><label className="field-label" htmlFor="bike-frame">Frame details</label><input id="bike-frame" maxLength={160} value={bikeForm.frameDetails} onChange={e => setBikeForm({ ...bikeForm, frameDetails: e.target.value })} /></div>
             </div>
             <div className="field"><label className="field-label" htmlFor="bike-description">Additional details</label><textarea id="bike-description" rows={2} maxLength={1000} value={bikeForm.description} onChange={e => setBikeForm({ ...bikeForm, description: e.target.value })} /></div>
@@ -211,7 +253,7 @@ export default function MyBookingsPage({ user }) {
                 <h4>Submit a transfer</h4>
                 <div className="field-row">
                   <div className="field"><label className="field-label" htmlFor={`amount-${repair.id}`}>Amount (PHP)</label><input id={`amount-${repair.id}`} name="amount" type="number" min="0.01" step="0.01" required /></div>
-                  <div className="field"><label className="field-label" htmlFor={`method-${repair.id}`}>Method</label><select id={`method-${repair.id}`} name="method"><option value="gcash">GCash</option><option value="bank_transfer">Bank transfer</option></select></div>
+                  <div className="field"><PaymentMethodField /></div>
                 </div>
                 <div className="field"><label className="field-label" htmlFor={`reference-${repair.id}`}>Transaction reference</label><input id={`reference-${repair.id}`} name="transactionRef" maxLength={160} minLength={3} required /></div>
                 <div className="field"><label className="field-label" htmlFor={`proof-${repair.id}`}>Payment proof (JPEG, PNG, PDF · up to 5 MB)</label><input id={`proof-${repair.id}`} name="proof" type="file" accept="image/jpeg,image/png,application/pdf" required /></div>
