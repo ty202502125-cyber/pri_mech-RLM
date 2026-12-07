@@ -12,6 +12,8 @@ import useEmblaCarousel, { CarouselDots, CarouselCounter } from '@animate-ui/rea
 import ShapeWaves from './ShapeWaves'
 import FluxLines from './FluxLines'
 import DepthCarousel from './components/DepthCarousel'
+import Marquee from './components/Marquee'
+import GradualBlur from './components/GradualBlur'
 import GooeyNav from './components/GooeyNav'
 import HoverInteraction from './components/HoverInteraction'
 import HeroDropdown from './components/HeroDropdown'
@@ -124,6 +126,16 @@ function Header({ user, onLogout, dark, onToggleTheme }) {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+  // Mobile navbar uses its two-row layout at ≤720px — calmer, faster gooey
+  // motion there (fewer particles, shorter morph, no hover blob); desktop
+  // keeps the full animation values below.
+  const [compactNav, setCompactNav] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 720px)')
+    const onChange = event => setCompactNav(event.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
   const navItems = [
     { label: 'Home', to: '/' },
     { label: 'Services', to: '/services' },
@@ -156,13 +168,13 @@ function Header({ user, onLogout, dark, onToggleTheme }) {
           theme={dark ? 'dark' : 'light'}
           size="md"
           frame
-          particleCount={15}
-          spread={56}
-          animationTime={600}
-          timeVariance={300}
-          gooeyness={0.5}
-          wobble={0.5}
-          hoverEffect
+          particleCount={compactNav ? 6 : 15}
+          spread={compactNav ? 32 : 56}
+          animationTime={compactNav ? 380 : 600}
+          timeVariance={compactNav ? 80 : 300}
+          gooeyness={compactNav ? 0.35 : 0.5}
+          wobble={compactNav ? 0.25 : 0.5}
+          hoverEffect={!compactNav}
         />
         <div className="hdr-actions">
           {user ? (
@@ -598,6 +610,15 @@ function MechanicSection({ dark }) {
   const [bookingEnabled, setBookingEnabled] = useState(null)
   const [hlTarget, setHlTarget] = useState(null)
   const hlFlashTimer = useRef(null)
+  // Showcase pictures enlarge ~70% on mobile only (≤720px); desktop keeps
+  // the original 620×460 cards. Animation props are identical either way.
+  const [compactShowcase, setCompactShowcase] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 720px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 720px)')
+    const onChange = event => setCompactShowcase(event.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
   useEffect(() => () => window.clearTimeout(hlFlashTimer.current), [])
   useEffect(() => {
     api.get('/mechanic-profile').then(({ data }) => setProfile(data.profile)).catch(() => setProfile(null))
@@ -727,16 +748,16 @@ function MechanicSection({ dark }) {
           <div className="serviced-showcase-stage">
             <CardSwap
               items={showcasePhotos.map(photo => ({ title: photo.caption || photo.service_name || 'Completed service', image: showcasePhotoUrl(photo.id), alt: photo.caption || `${photo.service_name || 'Completed'} bicycle`, icon: null }))}
-              width={620}
-              height={460}
+              width={compactShowcase ? 1054 : 620}
+              height={compactShowcase ? 782 : 460}
               delay={4000}
-              cardDistance={60}
-              verticalDistance={70}
+              cardDistance={compactShowcase ? 78 : 60}
+              verticalDistance={compactShowcase ? 91 : 70}
               exitDirection="right"
-              depth={90}
+              depth={compactShowcase ? 117 : 90}
               skewAmount={6}
               visibleCards={4}
-              cardRadius={18}
+              cardRadius={compactShowcase ? 24 : 18}
               autoplay
               pauseOnHover
               draggable
@@ -756,131 +777,90 @@ function RatingStars({ rating = 0, className = 'testi-stars', label }) {
   return <span className={className} aria-label={label || `${value} out of 5 stars`}>{[1, 2, 3, 4, 5].map(star => <svg key={star} className={star <= value ? 'is-filled' : ''} viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.7 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.7Z" /></svg>)}</span>
 }
 
-function ReviewCarousel({ reviews }) {
-  const rootRef = useRef(null)
-  const cardRefs = useRef([])
-  const position = useRef(0)
-  const activeRef = useRef(0)
-  const drag = useRef(null)
-  const tween = useRef(null)
-  const [active, setActive] = useState(0)
+function ReviewMarqueeCard({ review }) {
+  return (
+    <article className="testi-card reviews-marquee-card">
+      <div className="reviews-marquee-card__head">
+        <span className="testi-av reviews-marquee-card__av" aria-hidden="true">
+          {review.is_anonymous ? 'A' : (review.display_name || 'R').slice(0, 1).toUpperCase()}
+        </span>
+        <div className="reviews-marquee-card__who">
+          <strong className="testi-name">{review.display_name}</strong>
+          <span className="testi-ride">{review.service_name}</span>
+        </div>
+      </div>
+      <RatingStars className="rating-stars" rating={review.rating} label={`${review.rating} out of 5 stars`} />
+      <blockquote className="testi-quote reviews-marquee-card__quote">{review.comment}</blockquote>
+      <p className="reviews-marquee-card__meta">
+        {!review.is_anonymous && <span className="verified-badge">Verified repair</span>}
+        <span className="testi-svc">Completed {new Date(review.created_at).toLocaleDateString()}</span>
+      </p>
+    </article>
+  )
+}
 
-  const layout = useCallback(pos => {
-    const root = rootRef.current
-    if (!root) return
-    const count = reviews.length
-    const spread = Math.min(150, root.clientWidth * .22)
-    reviews.forEach((_, index) => {
-      const card = cardRefs.current[index]
-      if (!card) return
-      let distance = index - pos
-      if (count > 1) {
-        distance = ((distance % count) + count) % count
-        if (distance > count / 2) distance -= count
-      }
-      const visible = Math.abs(distance) <= 1.5
-      card.style.transform = `translate(-50%, -50%) scale(${Math.max(.72, 1 - Math.abs(distance) * .08).toFixed(3)}) translateX(${(spread * distance).toFixed(2)}px) translateZ(${(-140 * distance).toFixed(2)}px) rotateY(${(distance * 12).toFixed(2)}deg)`
-      card.style.opacity = visible ? (distance === 0 ? '1' : '.58') : '0'
-      card.style.filter = `brightness(${Math.max(.72, 1 - Math.abs(distance) * .1).toFixed(2)})`
-      card.style.zIndex = String(100 - Math.round(Math.abs(distance)))
-      card.style.pointerEvents = visible ? 'auto' : 'none'
-    })
-  }, [reviews])
-
-  const goTo = useCallback((raw, animate = true) => {
-    if (reviews.length < 2) return
-    const next = (raw + reviews.length) % reviews.length
-    let delta = next - position.current
-    if (Math.abs(delta) > reviews.length / 2) delta += delta > 0 ? -reviews.length : reviews.length
-    tween.current?.kill()
-    const proxy = { value: position.current }
-    tween.current = gsap.to(proxy, { value: position.current + delta, duration: animate ? .7 : 0, ease: 'power3.out', onUpdate: () => { position.current = proxy.value; layout(proxy.value) }, onComplete: () => { position.current = next; layout(next) } })
-    activeRef.current = next
-    setActive(next)
-  }, [layout, reviews.length])
-
+/* Reviews as vertical Marquee columns in a tilted 3D stage (Magic UI
+   Marquee3D-style). Reviews are dealt round-robin across the columns; with
+   fewer than four reviews the remaining columns reuse the first reviews so
+   no column is ever empty. Column count is responsive — 4 on desktop, 3 on
+   tablet, and a single column holding ALL reviews on phones so every
+   comment is reachable (previously the extra columns were display:none). */
+function ReviewsMarquee({ reviews }) {
+  const [columnCount, setColumnCount] = useState(() => {
+    if (window.matchMedia('(max-width: 600px)').matches) return 1
+    if (window.matchMedia('(max-width: 900px)').matches) return 3
+    return 4
+  })
   useEffect(() => {
-    layout(0)
-    const onResize = () => layout(position.current)
-    window.addEventListener('resize', onResize)
-    const root = rootRef.current
-    let timer
-    const start = () => { timer = window.setInterval(() => { if (!drag.current) goTo(activeRef.current + 1) }, 5000) }
-    const stop = () => window.clearInterval(timer)
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!reduced && reviews.length > 1) start()
-    root?.addEventListener('mouseenter', stop)
-    root?.addEventListener('mouseleave', start)
-    return () => { stop(); window.removeEventListener('resize', onResize); root?.removeEventListener('mouseenter', stop); root?.removeEventListener('mouseleave', start); tween.current?.kill() }
-  }, [layout, goTo, reviews.length])
+    const phone = window.matchMedia('(max-width: 600px)')
+    const tablet = window.matchMedia('(max-width: 900px)')
+    const update = () => setColumnCount(phone.matches ? 1 : tablet.matches ? 3 : 4)
+    phone.addEventListener('change', update)
+    tablet.addEventListener('change', update)
+    return () => {
+      phone.removeEventListener('change', update)
+      tablet.removeEventListener('change', update)
+    }
+  }, [])
+  const columns = Array.from({ length: columnCount }, () => [])
+  reviews.forEach((review, index) => columns[index % columns.length].push(review))
+  columns.forEach((column, index) => {
+    if (!column.length && reviews.length) column.push(reviews[index % reviews.length])
+  })
+  const columnReverse = [false, true, true, false]
 
-  const onPointerDown = event => { if (reviews.length > 1) { tween.current?.kill(); drag.current = { startX: event.clientX, startPosition: position.current, moved: false } } }
-  const onPointerMove = event => { if (!drag.current) return; const delta = event.clientX - drag.current.startX; if (Math.abs(delta) > 5) drag.current.moved = true; if (drag.current.moved) { position.current = drag.current.startPosition - delta / 220; layout(position.current) } }
-  const onPointerUp = () => { if (!drag.current) return; const moved = drag.current.moved; const next = Math.round(position.current); drag.current = null; if (moved) goTo(next) }
-
-  return <div ref={rootRef} className="review-carousel" role="region" aria-roledescription="carousel" aria-label="Rider reviews" tabIndex={0} onKeyDown={event => { if (event.key === 'ArrowRight') goTo(activeRef.current + 1); if (event.key === 'ArrowLeft') goTo(activeRef.current - 1) }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
-    <div className="review-carousel__stage">{reviews.map((review, index) => <article className="testi-card" key={review.id} ref={element => { cardRefs.current[index] = element }} aria-current={active === index ? 'true' : undefined}><div className="testi-card-top"><RatingStars rating={review.rating} label={`${review.rating} out of 5 stars`} />{!review.is_anonymous && <span className="verified-badge">Verified repair</span>}</div><blockquote className="testi-quote">{review.comment}</blockquote><footer className="testi-footer"><div className="testi-av" aria-hidden="true">{review.is_anonymous ? 'A' : (review.display_name || 'R').slice(0, 1).toUpperCase()}</div><div><strong className="testi-name">{review.display_name}</strong><span className="testi-ride">{review.service_name}</span><span className="testi-svc">Completed {new Date(review.created_at).toLocaleDateString()}</span></div></footer></article>)}</div>
-    <div className="review-carousel__dots" role="tablist" aria-label="Review slides">{reviews.map((review, index) => <button type="button" role="tab" key={review.id} aria-label={`Show review ${index + 1}`} aria-selected={active === index} className={active === index ? 'is-active' : ''} onClick={() => goTo(index)} />)}</div>
-  </div>
+  return (
+    <div className="reviews-marquee" role="region" aria-label="Rider reviews">
+      <div className="reviews-marquee__inner">
+        {columns.map((column, index) => (
+          <Marquee
+            key={index}
+            vertical
+            reverse={columnReverse[index]}
+            pauseOnHover
+            duration={column.length > 2 ? `${column.length * 10}s` : '20s'}
+            repeat={column.length <= 2 ? 4 : 2}
+            className={`reviews-marquee__col reviews-marquee__col--${index + 1}`}
+          >
+            {column.map(review => <ReviewMarqueeCard key={review.id} review={review} />)}
+          </Marquee>
+        ))}
+      </div>
+      <div className="reviews-marquee__fade reviews-marquee__fade--top" aria-hidden="true" />
+      <div className="reviews-marquee__fade reviews-marquee__fade--bottom" aria-hidden="true" />
+      <div className="reviews-marquee__fade reviews-marquee__fade--left" aria-hidden="true" />
+      <div className="reviews-marquee__fade reviews-marquee__fade--right" aria-hidden="true" />
+    </div>
+  )
 }
 
 function Testimonials() {
   const [reviews, setReviews] = useState([])
   const [summary, setSummary] = useState({ count: 0, average: 0 })
   const [error, setError] = useState('')
-  const reviewsRef = useRef(null)
   useEffect(() => {
     api.get('/reviews').then(({ data }) => { setReviews(data.reviews); setSummary(data.summary) }).catch(err => setError(err.response?.data?.error || 'Customer reviews are temporarily unavailable.'))
   }, [])
-
-  // GSAP animations — same pattern as certifications/licences (MechanicSection, DepthCarousel)
-  useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduced) return
-    const cards = reviewsRef.current?.querySelectorAll('.testi-card')
-    if (!cards?.length) return
-
-    // Staggered fade-up entrance (matches certifications/licences card entrance pattern)
-    gsap.from(cards, {
-      y: 30,
-      opacity: 0,
-      duration: 0.6,
-      ease: 'power3.out',
-      stagger: 0.15,
-    })
-
-    // Hover lift on each card (matches .cert-row / .testi-card hover pattern)
-    cards.forEach(card => {
-      card.addEventListener('mouseenter', () => {
-        gsap.to(card, { y: -10, duration: 0.3, ease: 'power2.out' })
-      })
-      card.addEventListener('mouseleave', () => {
-        gsap.to(card, { y: 0, duration: 0.3, ease: 'power2.out' })
-      })
-    })
-
-    // Star rating glow on hover (matches Testimonials.jsx star glow)
-    const stars = reviewsRef.current?.querySelectorAll('.testi-stars span')
-    stars?.forEach(star => {
-      star.addEventListener('mouseenter', () => {
-        gsap.to(star, { filter: 'brightness(1.5) drop-shadow(0 0 10px rgba(255,215,0,0.8))', duration: 0.3 })
-      })
-      star.addEventListener('mouseleave', () => {
-        gsap.to(star, { filter: 'brightness(1)', duration: 0.3 })
-      })
-    })
-
-    return () => {
-      cards.forEach(card => {
-        card.removeEventListener('mouseenter', () => {})
-        card.removeEventListener('mouseleave', () => {})
-      })
-      stars?.forEach(star => {
-        star.removeEventListener('mouseenter', () => {})
-        star.removeEventListener('mouseleave', () => {})
-      })
-    }
-  }, [reviews])
 
   const average = Number(summary.average || 0)
 
@@ -895,7 +875,8 @@ function Testimonials() {
           <div className="rating-block"><span className="rating-num">{Number(summary.count) ? average.toFixed(1) : "--"}</span><RatingStars className="rating-stars" rating={Number(summary.count) ? Math.round(average) : 0} label={Number(summary.count) ? `${average.toFixed(1)} out of 5 stars` : 'No ratings yet'} /><p className="rating-label">{Number(summary.count) ? summary.count + " verified reviews" : "No customer ratings yet"}</p></div>
         </div>
         {error && <p className="reviews-empty">{error}</p>}
-        {!error && !reviews.length ? <p className="reviews-empty">Customer comments and ratings will appear here after completed repairs.</p> : <ReviewCarousel reviews={reviews} />}
+        {!error && !reviews.length && <p className="reviews-empty">Customer comments and ratings will appear here after completed repairs.</p>}
+        {!error && reviews.length > 0 && <ReviewsMarquee reviews={reviews} />}
       </div>
     </section>
   )
@@ -3600,6 +3581,42 @@ function ScrollManager() {
   return null
 }
 
+/* Site-wide GradualBlur edges (public + admin): progressive blur under the
+   sticky header and at the page bottom, auto-hiding at the scroll ends.
+   zIndex 200 sits above page content but below the header (300) and modals
+   (1000); tint matches the page background in each theme. */
+function SiteGradualBlur({ dark }) {
+  const [reducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [compact, setCompact] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 600px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 600px)')
+    const onChange = event => setCompact(event.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  if (reducedMotion) return null
+  const tint = dark ? 'rgba(5, 5, 5, 0.45)' : 'rgba(223, 220, 213, 0.45)'
+  const shared = {
+    strength: compact ? 1.5 : 2,
+    layers: compact ? 5 : 8,
+    curve: 'linear',
+    exponential: true,
+    tint,
+    autoHide: true,
+    target: 'page',
+    opacity: 1,
+    saturation: 1,
+    hoverIntensity: 1,
+    zIndex: 200,
+  }
+  return (
+    <>
+      <GradualBlur {...shared} className="site-gradual-blur site-gradual-blur--top" position="top" height="var(--gb-top-h, calc(var(--header-h, 76px) + 4rem))" />
+      <GradualBlur {...shared} className="site-gradual-blur site-gradual-blur--bottom" position="bottom" height="var(--gb-bottom-h, 6rem)" />
+    </>
+  )
+}
+
 /* ── App shell ────────────────────────────────────────────── */
 function AppShell() {
   const [user, setUser]       = useState(null)
@@ -3611,6 +3628,8 @@ function AppShell() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
     try { localStorage.setItem('sw-theme', dark ? 'dark' : 'light') } catch {}
+    const themeMeta = document.querySelector('meta[name="theme-color"]')
+    if (themeMeta) themeMeta.setAttribute('content', dark ? '#050505' : '#dfdcd5')
   }, [dark])
 
   useEffect(() => {
@@ -3653,6 +3672,7 @@ function AppShell() {
       />
       <ScrollProgress />
       <Header user={user} onLogout={logout} dark={dark} onToggleTheme={() => setDark(current => !current)} />
+      <SiteGradualBlur dark={dark} />
       <ScrollManager />
       <RouteStage>
       <Routes>

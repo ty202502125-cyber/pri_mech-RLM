@@ -11,12 +11,20 @@
 
 [data-theme="dark"] { color-scheme: dark; }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
 html, body, #root { min-width: 320px; min-height: 100%; margin: 0; }
-body { min-height: 100vh; overflow-x: hidden; background: var(--bg, #050505); }
-#root { width: 100%; min-height: 100vh; isolation: isolate; }
+body { min-height: 100vh; min-height: 100dvh; overflow-x: hidden; overscroll-behavior: none; background: var(--bg, #050505); }
+#root { width: 100%; min-height: 100vh; min-height: 100dvh; isolation: isolate; }
 
 button, input, select, textarea { font: inherit; }
 button { color: inherit; background: none; border: 0; cursor: pointer; }
+button, a, [role="button"] { touch-action: manipulation; }
+button, [role="button"] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 img, svg { display: block; max-width: 100%; }
 a { color: inherit; text-decoration-color: rgba(20,22,27,.35); }
 [data-theme="dark"] a { text-decoration-color: rgba(255,255,255,.35); }

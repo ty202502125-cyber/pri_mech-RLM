@@ -32,6 +32,8 @@
   --serif: "Sora", "Manrope", system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --header-h: 76px;
+  --gb-top-h: calc(var(--header-h, 76px) + 4rem);
+  --gb-bottom-h: 6rem;
   --ease: cubic-bezier(.22,.9,.24,1);
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px; --s9:96px;
   /* legacy aliases */
@@ -50,7 +52,7 @@
   --err-text: #b4233c; --ok: #136f4e; --warn: #96600f; --danger: #b4233c;
 }
 
-html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 20px); }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 20px + env(safe-area-inset-top, 0px)); }
 body { margin: 0; color: var(--ink); font-family: var(--font); line-height: 1.6; background: var(--bg); }
 body::before, body::after { content: ""; position: fixed; inset: 0; pointer-events: none; }
 body::before {
@@ -138,7 +140,7 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
 .btn-full { width: 100%; }
 
 /* Header */
-.hdr { position: sticky; top: 0; z-index: 300; overflow-x: clip; backdrop-filter: blur(18px) saturate(1.1); background: rgba(5,5,5,.55); border-bottom: 1px solid transparent; transition: background .35s, border-color .35s; }
+.hdr { position: sticky; top: 0; z-index: 300; overflow-x: clip; padding-top: env(safe-area-inset-top, 0px); backdrop-filter: blur(18px) saturate(1.1); background: rgba(5,5,5,.55); border-bottom: 1px solid transparent; transition: background .35s, border-color .35s; }
 [data-theme="light"] .hdr { background: rgba(233,231,226,.8); }
 .hdr.is-scrolled { border-bottom-color: var(--line); background: rgba(5,5,5,.82); }
 [data-theme="light"] .hdr.is-scrolled { background: rgba(233,231,226,.94); }
@@ -556,6 +558,43 @@ mark { background: linear-gradient(180deg, transparent 35%, rgba(154,230,255,.22
 .review-carousel__dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 99px; background: var(--line-strong); cursor: pointer; transition: width .2s var(--ease), background .2s; }
 .review-carousel__dots button.is-active { width: 22px; background: var(--accent-2); }
 @media (max-width: 600px) { .testi-section .testi-hd { gap: 28px; } .testi-section .rating-block { width: 100%; padding: 12px 0 0; } .review-carousel { height: 500px; } .review-carousel .testi-card { width: calc(100% - 24px); min-height: 360px; padding: 32px 26px 28px; } .review-carousel .testi-card-top { align-items: flex-start; flex-direction: column; gap: 10px; } .review-carousel .testi-quote { font-size: 1rem; line-height: 1.7; } }
+/* Rider reviews — Marquee 3D stage (four vertical columns, tilted) */
+.reviews-marquee { position: relative; display: flex; height: 24rem; width: 100%; flex-direction: row; align-items: center; justify-content: center; gap: 1rem; overflow: hidden; perspective: 300px; touch-action: pan-y; }
+.reviews-marquee__inner { display: flex; flex-direction: row; align-items: center; gap: 1rem; transform: translateX(-100px) translateY(0px) translateZ(-100px) rotateX(20deg) rotateY(-10deg) rotateZ(20deg); }
+.testi-section .reviews-marquee__col { height: 24rem; padding: 0; }
+.reviews-marquee-card { width: 15rem; flex-shrink: 0; padding: 20px; overflow: hidden; }
+.reviews-marquee-card__head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.reviews-marquee-card__av { width: 40px; height: 40px; }
+.reviews-marquee-card__who { display: flex; flex-direction: column; min-width: 0; }
+.reviews-marquee-card .rating-stars { margin: 0 0 10px; }
+.reviews-marquee-card__quote { margin: 0 0 14px; font-size: .95rem; line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.reviews-marquee-card__meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; }
+.reviews-marquee-card__meta .verified-badge { margin: 0; }
+.reviews-marquee__fade { position: absolute; z-index: 2; pointer-events: none; }
+.reviews-marquee__fade--top { top: 0; right: 0; left: 0; height: 25%; background: linear-gradient(to bottom, var(--bg), transparent); }
+.reviews-marquee__fade--bottom { right: 0; bottom: 0; left: 0; height: 25%; background: linear-gradient(to top, var(--bg), transparent); }
+.reviews-marquee__fade--left { top: 0; bottom: 0; left: 0; width: 25%; background: linear-gradient(to right, var(--bg), transparent); }
+.reviews-marquee__fade--right { top: 0; right: 0; bottom: 0; width: 25%; background: linear-gradient(to left, var(--bg), transparent); }
+@media (max-width: 900px) {
+  .reviews-marquee__inner { transform: none; }
+}
+/* Phones: a single Marquee column (see ReviewsMarquee in App.jsx) carries
+   every review, comments are shown in full, the edge fades shrink so cards
+   stay readable, and press-and-hold pauses the scroll (the hover pause
+   can't happen on touch). Desktop/tablet rules above are unchanged. */
+@media (max-width: 600px) {
+  .reviews-marquee-card { width: min(20rem, 88vw); }
+  .reviews-marquee-card__quote { display: block; -webkit-line-clamp: unset; overflow: visible; }
+  .reviews-marquee__fade--top, .reviews-marquee__fade--bottom { height: 12%; }
+  .reviews-marquee__fade--left, .reviews-marquee__fade--right { width: 6%; }
+  .reviews-marquee .marquee--pause-on-hover:active .marquee__chunk { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reviews-marquee { height: auto; max-height: 26rem; overflow: auto; perspective: none; }
+  .reviews-marquee__inner { transform: none; }
+  .testi-section .reviews-marquee__col { height: auto; }
+  .reviews-marquee__fade { display: none; }
+}
 @media (prefers-reduced-motion: reduce) { .review-carousel .testi-card { will-change: auto; } .review-carousel__dots button { transition: none; } }
 
 /* Ensure GSAP-animated cards don't fight CSS transitions */
@@ -5182,7 +5221,10 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
 }
 
 /* Give the serviced-bike photographs more presence without letting the deck
-   escape its section on smaller screens. */
+   escape its section on smaller screens. Desktop keeps the original
+   620×460 cards in a 720px stage; on mobile (≤720px) the cards enlarge
+   ~70% (see MechanicSection) and the stage tracks that deck's bounds
+   aspect (1232 / 1137) so CardSwap's auto-fit fills it at any width. */
 .serviced-showcase-stage {
   position: relative;
   width: 100%;
@@ -5193,15 +5235,7 @@ input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-a
 }
 .serviced-showcase-stage .card-swap { height: 100%; }
 @media (max-width: 720px) {
-  .serviced-showcase-stage { height: 590px; }
-  .serviced-showcase-stage .card-swap {
-    transform: scale(.78);
-    transform-origin: center center;
-  }
-}
-@media (max-width: 460px) {
-  .serviced-showcase-stage { height: 510px; }
-  .serviced-showcase-stage .card-swap { transform: scale(.63); }
+  .serviced-showcase-stage { height: auto; aspect-ratio: 1232 / 1137; }
 }
 
 /* Edit mode is intentionally denser so the common maintenance flow fits the workspace. */
@@ -5615,3 +5649,63 @@ body.cursor-effects-enabled::after,
   line-height: 1.7;
 }
 .process-stepper .stepper__step .process-step-label { justify-self: start; margin-bottom: 6px; }
+
+/* ── Mobile native feel ───────────────────────────────────────
+   Capability-gated only; desktop layout and motion unchanged. */
+@media (pointer: coarse) {
+  /* ≥16px inputs stop iOS Safari zooming the page on focus (no zoom lock). */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select, textarea,
+  .workspace-form input, .workspace-form textarea, .workspace-form select,
+  .booking-card input, .booking-card textarea, .booking-card select,
+  .field-label input, .field-label textarea, .field-label select,
+  .admin-status-filter select, .admin-filter-label select { font-size: 16px; }
+
+  /* Press feedback on touch-down, fast enough to read as instant. */
+  .btn { transition: transform .12s ease-out, background .25s, border-color .25s, box-shadow .25s, color .25s; }
+  .btn:active:not(:disabled) { transform: scale(.97); }
+
+  /* Minimum comfortable touch targets. */
+  .btn-sm { min-height: 44px; }
+  .hdr-nav a:not(.btn), .hdr-nav-btn { min-height: 44px; display: inline-flex; align-items: center; }
+}
+
+@media (hover: none) {
+  /* Taps fake :hover and leave it stuck — cancel the lift/crossfade states. */
+  .svc-card:hover, .process-card:hover, .testi-card:hover, .mech-build-card:hover,
+  .request-card:hover, .ftr-email:hover, .ftr-highlight:hover, .hero-art:hover .hero-card,
+  .service-choice:hover, .hero-svc-row:hover { transform: none; }
+  .mech-photo-stack:hover .mech-portrait-image { transform: none; }
+  .mech-photo-stack:hover .mech-portrait-primary { opacity: 1; }
+  .mech-photo-stack:hover .mech-portrait-hover { opacity: 0; }
+}
+
+/* Inner horizontal scrollers keep their own bounce but stop chaining. */
+.table-wrap, .tabs { overscroll-behavior-x: contain; }
+
+@media (max-width: 600px) {
+  :root {
+    --gb-top-h: calc(var(--header-h, 76px) + 1.25rem);
+    --gb-bottom-h: 3.5rem;
+  }
+  .reviews-marquee { height: 22rem; }
+  .testi-section .reviews-marquee__col { height: 22rem; }
+  .hero { padding: 56px 0 72px; }
+  .modal-backdrop { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ── Mobile navbar motion (header only; desktop + workshop tabs untouched) ── */
+@media (max-width: 720px) {
+  /* Scrolled-state fade snaps instead of drifting on touch scroll. */
+  .hdr { transition: background .2s ease, border-color .2s ease; }
+}
+
+@media (pointer: coarse) {
+  /* Instant press feedback on navbar items (they had hover-only motion). */
+  .hdr .gooey-nav__link { transition: color .15s ease, transform .12s ease-out; }
+  .hdr .gooey-nav__link:active { transform: scale(.95); }
+  .hdr .hdr-nav-btn { transition: color .2s, background .2s, transform .12s ease-out; }
+  .hdr .hdr-nav-btn:active { transform: scale(.96); }
+  .hdr .brand { transition: transform .12s ease-out; }
+  .hdr .brand:active { transform: scale(.97); }
+}

@@ -1,0 +1,59 @@
+/* Marquee — infinite scrolling track (Magic UI-style, plain CSS).
+   The track translates by one chunk (-100% - gap) and loops seamlessly. */
+.marquee {
+  --marquee-duration: 40s;
+  --marquee-gap: 1rem;
+  display: flex;
+  overflow: hidden;
+  padding: 0.5rem;
+  gap: var(--marquee-gap);
+  user-select: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+}
+
+.marquee--vertical {
+  flex-direction: column;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+}
+
+.marquee__chunk {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: space-around;
+  gap: var(--marquee-gap);
+  animation: marquee-scroll-x var(--marquee-duration) linear infinite;
+}
+
+.marquee--vertical .marquee__chunk {
+  flex-direction: column;
+  animation-name: marquee-scroll-y;
+}
+
+.marquee--reverse .marquee__chunk {
+  animation-direction: reverse;
+}
+
+.marquee--pause-on-hover:hover .marquee__chunk,
+.marquee--pause-on-hover:focus-within .marquee__chunk {
+  animation-play-state: paused;
+}
+
+@keyframes marquee-scroll-x {
+  to {
+    transform: translateX(calc(-100% - var(--marquee-gap)));
+  }
+}
+
+@keyframes marquee-scroll-y {
+  to {
+    transform: translateY(calc(-100% - var(--marquee-gap)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee__chunk {
+    animation: none;
+  }
+}

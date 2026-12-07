@@ -3,14 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#202726" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#dfdcd5" />
     <meta name="description" content="Book bicycle service, follow repair updates, and connect with your local mechanic." />
     <script>
       (function () {
         try {
           var theme = localStorage.getItem('sw-theme') === 'dark' ? 'dark' : 'light';
           document.documentElement.setAttribute('data-theme', theme);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', theme === 'dark' ? '#050505' : '#dfdcd5');
         } catch (error) {
           document.documentElement.setAttribute('data-theme', 'light');
         }
